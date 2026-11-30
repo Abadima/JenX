@@ -14,14 +14,14 @@ Server-only; Administrator by default (a server can re-scope it under Integratio
 
 | Subcommand | Menu |
 | --- | --- |
-| `degeneral` | Role select (clearing it turns Degeneral off), ignored channels (up to 5: nobody is asked there or in their threads), Close/Reopen access, and "Post the Enter button in…" (a channel select). Refuses `@everyone` and integration-managed roles; warns when the bot lacks Manage Roles or its top role isn't above the chosen one. |
+| `degeneral` | Role select (clearing it turns Degeneral off), ignored channels (up to 5: nobody is asked there or in their threads), ignored roles (up to 5: people with one can never get access through the bot), Close/Reopen access, and "Post the Enter button in…" (a channel select). Refuses `@everyone` and integration-managed roles; warns when the bot lacks Manage Roles or its top role isn't above the chosen one. |
 | `auto-delete` | One multi-select (up to 5 text or announcement channels): the selection is the config. Warns per channel missing View Channel or Manage Messages. |
 
 Menus are stateless: a control's custom id is `settings:<area>:<action>`, the value is what was picked, and the menu is redrawn from the store. Add a setting with a control and a case, never by storing message ids. A Components V2 message can't go back to a classic one and has no `content` or embeds. Clicks are handled in `events/interactionCreate/settings.ts`, the menus in `features/<area>/menu.ts`.
 
 ## Degeneral access flow
 
-1. Click **Enter Degeneral**: on a panel, or on the bot's reply to someone without the role who asks for it ("where did degeneral go").
+1. Click **Enter Degeneral**: on a panel, or on the bot's reply to someone without the role who asks for it ("where is degen"). That reply deletes itself after 5 minutes, or once its asker has the role.
 2. An ephemeral message shows the server's notice verbatim, with no button.
 3. After 5 seconds the green **I understand and agree** button appears.
 4. Clicking it grants the role. The role and the open/closed state are read at click time, so changes apply to notices already open.

@@ -33,7 +33,7 @@ One file per responsibility. `index.ts` is the listener (filters, dispatch); add
 
 1. Stop starting handlers.
 2. Wait up to 5s for running ones.
-3. Stop the heartbeat and `client.destroy()` (closes the gateway with 1000, so the bot goes offline at once), up to 3s.
+3. Delete the prompts still waiting in `pendingPrompts`, from any feature (up to 1.5s), stop the heartbeat and `client.destroy()` (closes the gateway with 1000, so the bot goes offline at once), up to 3s in all.
 4. Exit 0, or 1 after a crash, a failed close or a timeout.
 
 A second signal exits at once. The 8s total fits Docker's default 10s stop grace; raise the container's stop timeout before `drainMs`/`closeMs`.

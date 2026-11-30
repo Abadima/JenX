@@ -17,7 +17,7 @@ Always maintained.
 - Memory is budgeted: target 50 MB, hard cap 75 MB. Bound and prune every in-memory structure. Never cache messages, users or members (`src/kernel/cache.ts`).
 - Hot paths (`messageCreate`) do the cheapest check first and no I/O unless a message qualifies.
 - A handler may throw (the kernel logs it) but must not leave half-done state: release reservations on failure, write files atomically.
-- Shutdown stays clean: long work is tracked so it can drain, and no timer keeps the process alive.
+- Shutdown stays clean: long work is tracked so it can drain, and no timer keeps the process alive. A short-lived message the bot posts (a prompt) is registered with `pendingPrompts` so it deletes itself and is cleaned at shutdown.
 - Measure, don't guess, when touching memory or latency.
 
 ## Security and data
