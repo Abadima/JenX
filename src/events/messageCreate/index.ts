@@ -1,6 +1,7 @@
 import type { ClientEvents, Message } from "discord.js";
 
 import { handleAnimeXLinks } from "./animexlinks.js";
+import { handleAutoDelete } from "./autodelete.js";
 
 export const name = "messageCreate" as keyof ClientEvents;
 export const once = false;
@@ -10,6 +11,9 @@ export const once = false;
  * wrapper, so handlers here are allowed to throw.
  */
 export async function execute(message: Message): Promise<void> {
+    // Runs first and for every author: a deleted message must not be replied to.
+    if (await handleAutoDelete(message, message.client.user.id)) return;
+
     if (message.author.bot || message.webhookId) return;
 
     await handleAnimeXLinks(message);
