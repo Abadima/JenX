@@ -51,7 +51,14 @@ describe("configuration", () => {
 
 describe("what counts as an ask", () => {
     it("never treats the name alone as a request", () => {
-        for (const text of ["degeneral", "degeneral!!", "de general", "degen general"]) {
+        for (const text of [
+            "degeneral",
+            "degeneral!!",
+            "de general",
+            "degen general",
+            "degen",
+            "degen!!",
+        ]) {
             const result = matchDegeneralRequest(text);
 
             assert.equal(result.matched, false, text);
@@ -78,6 +85,7 @@ describe("what counts as an ask", () => {
             "degeneal",
             "de general",
             "degen general",
+            "degen",
         ]) {
             assert.equal(ask(`where did ${name} go`), true, name);
         }
@@ -118,6 +126,9 @@ describe("typos", () => {
             ["degenral", "degeneral"],
             ["degeneal", "degeneral"],
             ["acess", "access"],
+            ["degn", "degen"],
+            ["dgen", "degen"],
+            ["degne", "degen"],
         ] as const) {
             assert.ok(repairOptions(typed).includes(intended), `${typed} -> ${intended}`);
         }
@@ -140,7 +151,7 @@ describe("typos", () => {
     });
 
     it("leaves real words alone", () => {
-        for (const word of ["general", "degenerate", "general", "where", "what", "access"]) {
+        for (const word of ["general", "degenerate", "where", "what", "access", "regen", "gen"]) {
             assert.deepEqual(repairOptions(word), [], word);
         }
     });

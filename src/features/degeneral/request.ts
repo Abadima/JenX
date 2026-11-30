@@ -26,7 +26,7 @@ import { isPlausibleTypo } from "../message-assistant/typo.js";
  * singular) and never use the `g` flag; see `message-assistant/config.ts`.
  */
 
-/** Accepted spellings and near-typos of the name. */
+/** Accepted spellings and near-typos of the name; "degen" is what people usually say. */
 const NAMES = [
     "degeneral",
     "degenral",
@@ -35,6 +35,7 @@ const NAMES = [
     "degenerall",
     "de general",
     "degen general",
+    "degen",
 ] as const;
 
 const NAME = NAMES.join("|");
@@ -81,7 +82,10 @@ const SOMEONE = "i|we|you|u|one|someone|anyone|ppl|people|yall";
 const FRAME_WORDS =
     "is|are|was|were|s|did|does|do|has|have|happened|can|could|should|would|will|may|might|to|else|tf|the|fuck|hell|heck|i|im|we|you|u|one|someone|anyone|anybody|somebody|ppl|people|yall|ya|get|go|find|see|open|reach|visit|join|enter|unlock|be|in|into|back|how|what|whats|where|wheres|which|need|want|wanna|looking|look|searching|trying|for|know|got|give|gimme|add|let|invite|grant|put|hand|lost|lose|missing|cant|cannot|couldnt|dont|longer|no|gone|deleted|removed|disappeared|vanished|closed|hidden|locked|archived|entry|perms|permission|permissions|channel|chat|role|server|room|section|category|access|tryna|with|of|from|on|again|here|rn|now|asap|go|going|went";
 
-const TYPO_TARGETS = words("what whats where wheres which give please access degeneral");
+const TYPO_TARGETS = words("what whats where wheres which give please access degeneral degen");
+
+/** Real words a repair would turn into the name ("regen" is a slip of "degen"). */
+const EXTRA_GUARD = ["regen"];
 
 export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
     enabled: true,
@@ -99,9 +103,12 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         shorthand: TYPO_SHORTHAND,
         // Real words a repair would rewrite, taken from the shared list: only
         // those that are a slip of one of this topic's own targets matter.
-        guard: TYPO_GUARD.filter((word) =>
-            TYPO_TARGETS.some((target) => isPlausibleTypo(word, target)),
-        ),
+        guard: [
+            ...TYPO_GUARD.filter((word) =>
+                TYPO_TARGETS.some((target) => isPlausibleTypo(word, target)),
+            ),
+            ...EXTRA_GUARD,
+        ],
         known: [
             ...new Set(
                 [
@@ -119,7 +126,7 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
             ),
         ],
         segments: words(
-            "what whats where wheres which is are was were did the a an this that your me us it can you to for degeneral access channel role please pls plz give get into go find",
+            "what whats where wheres which is are was were did the a an this that your me us it can you to for degeneral degen access channel role please pls plz give get into go find",
         ),
     },
     keywords: NAMES,
@@ -148,7 +155,7 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         ),
         // "can i get degeneral", "can someone add me to degeneral", "anyone know where degeneral went"
         new RegExp(
-            String.raw`^${LEAD}(?:(?:do|does|did)\s+(?:you|u|ya|anyone|anybody|someone|somebody)\s+(?:guys\s+)?|(?:can|could|may|might)\s+(?:i|we)\s+|(?:anyone|anybody|someone|somebody)\s+)(?:have|got|get|know|add|let|give|invite|unlock|open)\s+(?:(?:where|what)\s+(?:is\s+|s\s+|did\s+|happened to\s+)?)?${TAIL}`,
+            String.raw`^${LEAD}(?:(?:do|does|did)\s+(?:you|u|ya|anyone|anybody|someone|somebody)\s+(?:guys\s+)?|(?:can|could|may|might)\s+(?:i|we)\s+|(?:anyone|anybody|someone|somebody)\s+)(?:have|got|get|know|add|let|give|invite|unlock|open)\s+(?:(?:where|what)\s+(?:is\s+|s\s+|did\s+|happened to\s+)?|how\s+(?:to|i\s+can|can\s+i|do\s+i)\s+(?:${GETTING_IN})\s+)?${TAIL}`,
         ),
         // "i cant see degeneral", "i lost access to degeneral"
         new RegExp(
@@ -174,7 +181,12 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
     // "i want degeneral to be less toxic" and "give degeneral a break" need no
     // doubt or veto: the name is followed by a word `AFTER` does not allow.
     doubts: [],
-    clauseVetoes: [],
+    clauseVetoes: [
+        // "what a degen", "whats a degen": about the word, not the channel.
+        new RegExp(String.raw`\b(?:what|whats)(?:\s+(?:is|are))?\s+(?:a|an)\b`),
+        // "what the degen is going on": an exclamation; "what the hell is degen" is still an ask.
+        new RegExp(String.raw`\bwhat\s+the\s+(?!(?:fuck|hell|heck)\b)`),
+    ],
     negativePatterns: [],
     sections: {},
 };
