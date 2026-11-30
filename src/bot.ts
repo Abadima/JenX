@@ -1,5 +1,6 @@
 import { ActivityType, Client, GatewayIntentBits } from "discord.js";
 import { startHeartbeat } from "./features/health/heartbeat.js";
+import { pendingPrompts } from "./kernel/prompts.js";
 import { Lifecycle } from "./kernel/lifecycle.js";
 import { register } from "./kernel/register.js";
 import { leanCache } from "./kernel/cache.js";
@@ -45,6 +46,7 @@ const stopHeartbeat = startHeartbeat(client);
 // the gateway cleanly so the bot goes offline at once instead of timing out.
 const lifecycle = new Lifecycle({
     close: async () => {
+        await pendingPrompts.clear();
         stopHeartbeat();
         await client.destroy();
         Logena.info("Disconnected from Discord");
