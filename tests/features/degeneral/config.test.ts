@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { DEGENERAL_CONFIG } from "../../../src/features/degeneral/config.js";
+import {
+    DEGENERAL_CONFIG,
+    degeneralId,
+    parseDegeneralId,
+} from "../../../src/features/degeneral/config.js";
 
 describe("Degeneral notice", () => {
     // The server's own wording. If this fails, the text was changed: that must be deliberate.
@@ -18,5 +22,39 @@ describe("Degeneral notice", () => {
 
     it("keeps the agree button hidden for 5 seconds", () => {
         assert.equal(DEGENERAL_CONFIG.readDelayMs, 5_000);
+    });
+});
+
+describe("Degeneral button ids", () => {
+    it("carry what the button is for, and optionally one value", () => {
+        assert.equal(degeneralId("enter"), "degeneral:enter");
+        assert.equal(degeneralId("enter", "123"), "degeneral:enter:123");
+        assert.equal(degeneralId("agree", "456"), "degeneral:agree:456");
+    });
+
+    it("read back what was put in", () => {
+        assert.deepEqual(parseDegeneralId("degeneral:enter"), { action: "enter" });
+        assert.deepEqual(parseDegeneralId("degeneral:enter:123"), { action: "enter", arg: "123" });
+        assert.deepEqual(parseDegeneralId(degeneralId("agree", "456")), {
+            action: "agree",
+            arg: "456",
+        });
+    });
+
+    it("ignore anything that is not ours", () => {
+        for (const id of [
+            "settings:degeneral:role",
+            "degeneral",
+            "degeneral:other",
+            "degeneral:",
+            "x:enter",
+            "",
+        ]) {
+            assert.equal(parseDegeneralId(id), undefined, id);
+        }
+    });
+
+    it("fit Discord's 100 characters with real snowflakes", () => {
+        assert.ok(degeneralId("agree", "1".repeat(20)).length <= 100);
     });
 });

@@ -7,7 +7,8 @@ import {
 } from "discord.js";
 import { Logena } from "logena";
 
-import { DEGENERAL_CONFIG, DEGENERAL_IDS } from "./config.js";
+import { DEGENERAL_CONFIG, degeneralId, parseDegeneralId } from "./config.js";
+import { isUnknownMessage, pendingPrompts, type PendingPrompts } from "../../kernel/prompts.js";
 import { degeneralStore, type DegeneralSettings, type DegeneralStore } from "./store.js";
 
 /** A member as discord.js hands it over: cached (`roles.cache`) or raw from the API (`roles` as ids). */
@@ -31,6 +32,10 @@ interface EditOptions {
 
 /** The parts of the "Enter" button click this flow uses, so it can be tested without a client. */
 export interface EnterInteraction {
+    customId: string;
+    user: { id: string };
+    /** The message the button is on: a prompt, or a panel. */
+    message: { id: string };
     guildId: string | null;
     member: RoleHolder;
     reply(options: ReplyOptions): Promise<unknown>;
@@ -39,6 +44,8 @@ export interface EnterInteraction {
 
 /** The parts of the "agree" button click this flow uses. */
 export interface AgreeInteraction {
+    customId: string;
+    channel: { messages: { delete(messageId: string): Promise<unknown> } } | null;
     guildId: string | null;
     guild: {
         members: {
@@ -66,20 +73,20 @@ export function noticeEmbed(): EmbedBuilder {
         .setColor(DEGENERAL_CONFIG.color);
 }
 
-/** The button that starts the flow: on the panel and on the reply to a mention. */
-export function enterRow(): Row {
+/** The button that starts the flow: on a panel, or on the reply to `askerId`'s message. */
+export function enterRow(askerId?: string): Row {
     return new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
-            .setCustomId(DEGENERAL_IDS.enter)
+            .setCustomId(degeneralId("enter", askerId))
             .setLabel(DEGENERAL_CONFIG.buttons.enter)
             .setStyle(ButtonStyle.Primary),
     );
 }
 
-function agreeRow(): Row {
+function agreeRow(promptId?: string): Row {
     return new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
-            .setCustomId(DEGENERAL_IDS.agree)
+            .setCustomId(degeneralId("agree", promptId))
             .setLabel(DEGENERAL_CONFIG.buttons.agree)
             .setStyle(ButtonStyle.Success),
     );
@@ -126,6 +133,10 @@ export async function enterDegeneral(
         return;
     }
 
+    // Only the person a prompt was for hands it on: their agreeing is what "done" means.
+    const askerId = parseDegeneralId(interaction.customId)?.arg;
+    const promptId = askerId === interaction.user.id ? interaction.message.id : undefined;
+
     await interaction.reply({
         embeds: [noticeEmbed()],
         flags: MessageFlags.Ephemeral,
@@ -135,7 +146,7 @@ export async function enterDegeneral(
 
     await interaction.editReply({
         embeds: [noticeEmbed()],
-        components: [agreeRow()],
+        components: [agreeRow(promptId)],
     });
 }
 
@@ -146,6 +157,7 @@ export async function enterDegeneral(
 export async function agreeToDegeneral(
     interaction: AgreeInteraction,
     store: Pick<DegeneralStore, "get"> = degeneralStore,
+    janitor: Pick<PendingPrompts, "release"> = pendingPrompts,
 ): Promise<void> {
     await interaction.deferUpdate();
 
@@ -161,6 +173,7 @@ export async function agreeToDegeneral(
 
     if (hasRole(interaction.member, roleId)) {
         await done(interaction, ALREADY_IN);
+        await clearPrompt(interaction, janitor);
         return;
     }
 
@@ -182,6 +195,29 @@ export async function agreeToDegeneral(
     Logena.info(`${interaction.user.id} agreed to the Degeneral notice in ${guildId}`);
 
     await done(interaction, `You now have access to Degeneral (<@&${roleId}>).`);
+    await clearPrompt(interaction, janitor);
+}
+
+/** The asker is done, so the prompt they answered has nothing left to do. */
+async function clearPrompt(
+    interaction: AgreeInteraction,
+    janitor: Pick<PendingPrompts, "release">,
+): Promise<void> {
+    const promptId = parseDegeneralId(interaction.customId)?.arg;
+
+    if (!promptId || !interaction.channel) return;
+
+    janitor.release(promptId);
+
+    try {
+        await interaction.channel.messages.delete(promptId);
+    } catch (error) {
+        if (isUnknownMessage(error)) return;
+
+        Logena.warn(
+            `Could not delete prompt ${promptId}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+    }
 }
 
 /** Replaces the notice with a plain result, so the agree button cannot be pressed twice. */

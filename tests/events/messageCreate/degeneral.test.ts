@@ -8,6 +8,7 @@ import {
 } from "../../../src/events/messageCreate/degeneral.js";
 import { DEGENERAL_CONFIG } from "../../../src/features/degeneral/config.js";
 import type { DegeneralSettings } from "../../../src/features/degeneral/store.js";
+import type { PendingPrompts } from "../../../src/kernel/prompts.js";
 import { ChannelCooldown } from "../../../src/features/message-assistant/cooldown.js";
 
 const ROLE = "role-1";
@@ -45,7 +46,11 @@ function fakeMessage(overrides: Partial<DegeneralMessage> & { roles?: string[] }
                 },
             },
         },
-        reply: async (options) => void replies.push(options),
+        reply: async (options) => {
+            replies.push(options);
+
+            return { id: `prompt-${replies.length}`, delete: async () => undefined };
+        },
         ...rest,
     };
 
@@ -64,7 +69,7 @@ describe("handleDegeneralMention", () => {
 
         const [button] = replies[0].components[0].toJSON().components;
 
-        assert.equal(button.custom_id, "degeneral:enter");
+        assert.equal(button.custom_id, "degeneral:enter:u1");
     });
 
     it("ignores a casual mention that is not an ask", async () => {
@@ -272,6 +277,87 @@ describe("handleDegeneralMention", () => {
             await handleDegeneralMention(message, storeWith({ ignored: ["c1"] }), cooldowns()),
             true,
         );
+    });
+
+    describe("the prompt it posts", () => {
+        const janitorFake = () => {
+            const kept: { id: string; lifetimeMs: number }[] = [];
+
+            return {
+                kept,
+                janitor: {
+                    keep: (message: { id: string }, lifetimeMs: number) =>
+                        void kept.push({ id: message.id, lifetimeMs }),
+                } as Pick<PendingPrompts, "keep">,
+            };
+        };
+
+        it("puts the asker's id on the button, so only their agreeing clears it", async () => {
+            const { message, replies } = fakeMessage({ author: { id: "u7" } });
+
+            await handleDegeneralMention(message, store, cooldowns(), janitorFake().janitor);
+
+            assert.equal(
+                replies[0].components[0].toJSON().components[0].custom_id,
+                "degeneral:enter:u7",
+            );
+        });
+
+        it("registers it as a pending prompt that deletes itself after five minutes", async () => {
+            const { message } = fakeMessage();
+            const { kept, janitor } = janitorFake();
+
+            await handleDegeneralMention(message, store, cooldowns(), janitor);
+
+            assert.deepEqual(kept, [{ id: "prompt-1", lifetimeMs: 5 * 60_000 }]);
+        });
+
+        it("tracks nothing when nobody was prompted", async () => {
+            const { kept, janitor } = janitorFake();
+            const shared = cooldowns();
+
+            await handleDegeneralMention(
+                fakeMessage({ roles: [ROLE] }).message,
+                store,
+                shared,
+                janitor,
+            );
+            await handleDegeneralMention(
+                fakeMessage({ content: "i love degen" }).message,
+                store,
+                shared,
+                janitor,
+            );
+            await handleDegeneralMention(
+                fakeMessage().message,
+                storeWith({ ignored: ["c1"] }),
+                shared,
+                janitor,
+            );
+            await handleDegeneralMention(
+                fakeMessage().message,
+                storeWith({ enabled: false }),
+                shared,
+                janitor,
+            );
+
+            assert.deepEqual(kept, []);
+        });
+
+        it("tracks nothing when the prompt could not be sent", async () => {
+            const { kept, janitor } = janitorFake();
+            const failing = fakeMessage({
+                reply: async () => {
+                    throw new Error("Missing Permissions");
+                },
+            });
+
+            await assert.rejects(
+                handleDegeneralMention(failing.message, store, cooldowns(), janitor),
+            );
+
+            assert.deepEqual(kept, []);
+        });
     });
 
     it("prompts in a channel every 30 seconds, not sooner", async () => {

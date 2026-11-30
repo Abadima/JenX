@@ -22,10 +22,25 @@ export const DEGENERAL_CONFIG = {
     /** At most one prompt per channel and per person in these windows. */
     channelCooldownMs: 30_000,
     userCooldownMs: 60 * 60_000,
+
+    /** A prompt deletes itself after this long if nobody finishes the flow. */
+    promptLifetimeMs: 5 * 60_000,
 } as const;
 
-/** Button ids; the handlers are stateless, so panels and prompts survive restarts. */
-export const DEGENERAL_IDS = {
-    enter: "degeneral:enter",
-    agree: "degeneral:agree",
-} as const;
+type Action = "enter" | "agree";
+
+/**
+ * Button ids, `degeneral:<action>[:<value>]`. The handlers are stateless, so
+ * panels and prompts survive restarts: on a prompt's Enter button the value is
+ * who asked, on the agree button it is the prompt to clean up afterwards.
+ */
+export const degeneralId = (action: Action, value?: string): string =>
+    value ? `degeneral:${action}:${value}` : `degeneral:${action}`;
+
+export function parseDegeneralId(customId: string): { action: Action; arg?: string } | undefined {
+    const [prefix, action, arg] = customId.split(":");
+
+    if (prefix !== "degeneral" || (action !== "enter" && action !== "agree")) return undefined;
+
+    return arg ? { action, arg } : { action };
+}

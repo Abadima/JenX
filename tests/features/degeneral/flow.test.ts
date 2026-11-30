@@ -12,6 +12,7 @@ import {
     type RoleHolder,
 } from "../../../src/features/degeneral/flow.js";
 import { DEGENERAL_CONFIG } from "../../../src/features/degeneral/config.js";
+import type { PendingPrompts } from "../../../src/kernel/prompts.js";
 import type { DegeneralSettings } from "../../../src/features/degeneral/store.js";
 
 const ROLE = "role-1";
@@ -45,6 +46,9 @@ function enterFake(overrides: Partial<EnterInteraction> = {}) {
     const replies: any[] = [];
     const edits: any[] = [];
     const interaction: EnterInteraction = {
+        customId: "degeneral:enter",
+        user: { id: "u1" },
+        message: { id: "m1" },
         guildId: "g1",
         member: memberWith(),
         reply: async (options) => void replies.push(options),
@@ -59,7 +63,14 @@ function agreeFake(overrides: Partial<AgreeInteraction> = {}) {
     const edits: any[] = [];
     const granted: any[] = [];
     const calls: string[] = [];
+    const deleted: string[] = [];
     const interaction: AgreeInteraction = {
+        customId: "degeneral:agree",
+        channel: {
+            messages: {
+                delete: async (id) => void (calls.push("delete"), deleted.push(id)),
+            },
+        },
         guildId: "g1",
         member: memberWith(),
         user: { id: "u1" },
@@ -73,7 +84,7 @@ function agreeFake(overrides: Partial<AgreeInteraction> = {}) {
         ...overrides,
     };
 
-    return { interaction, edits, granted, calls };
+    return { interaction, edits, granted, calls, deleted };
 }
 
 describe("hasRole", () => {
@@ -259,5 +270,153 @@ describe("agreeToDegeneral", () => {
 
         assert.match(edits[0].content, /couldn't give you the role/);
         assert.deepEqual(edits[0].components, []);
+    });
+});
+
+/** Stands in for the janitor: records which prompts were released. */
+function janitorFake() {
+    const released: string[] = [];
+
+    return {
+        released,
+        janitor: { release: (id: string) => void released.push(id) } as Pick<
+            PendingPrompts,
+            "release"
+        >,
+    };
+}
+
+describe("the prompt the asker answers", () => {
+    const PROMPT = "prompt-9";
+
+    describe("enterDegeneral", () => {
+        const agreeIdFor = async (customId: string, clicker: string) => {
+            const { interaction, edits } = enterFake({
+                customId,
+                user: { id: clicker },
+                message: { id: PROMPT },
+            });
+
+            await enterDegeneral(interaction, store, async () => undefined);
+
+            return json(edits[0].components[0]).components[0].custom_id;
+        };
+
+        it("passes the prompt on to the agree button when the person it was for clicks", async () => {
+            assert.equal(await agreeIdFor("degeneral:enter:u1", "u1"), `degeneral:agree:${PROMPT}`);
+        });
+
+        it("does not when someone else clicks it, so the asker's prompt stays for them", async () => {
+            assert.equal(await agreeIdFor("degeneral:enter:u1", "u2"), "degeneral:agree");
+        });
+
+        it("does not for a panel, which must never be deleted", async () => {
+            assert.equal(await agreeIdFor("degeneral:enter", "u1"), "degeneral:agree");
+        });
+    });
+
+    describe("agreeToDegeneral", () => {
+        it("deletes the prompt once the role is granted, after confirming to the person", async () => {
+            const { interaction, calls, deleted } = agreeFake({
+                customId: `degeneral:agree:${PROMPT}`,
+            });
+            const { janitor, released } = janitorFake();
+
+            await agreeToDegeneral(interaction, store, janitor);
+
+            assert.deepEqual(deleted, [PROMPT]);
+            assert.deepEqual(
+                released,
+                [PROMPT],
+                "its timer is cancelled so it is not deleted twice",
+            );
+            assert.deepEqual(calls, ["deferUpdate", "addRole", "editReply", "delete"]);
+        });
+
+        it("leaves the channel alone when the button carries no prompt", async () => {
+            const { interaction, deleted } = agreeFake();
+            const { janitor, released } = janitorFake();
+
+            await agreeToDegeneral(interaction, store, janitor);
+
+            assert.deepEqual([deleted, released], [[], []]);
+        });
+
+        it("deletes the prompt when they turn out to have the role already, since they are done", async () => {
+            const { interaction, granted, deleted } = agreeFake({
+                customId: `degeneral:agree:${PROMPT}`,
+                member: memberWith(ROLE),
+            });
+
+            await agreeToDegeneral(interaction, store, janitorFake().janitor);
+
+            assert.equal(granted.length, 0);
+            assert.deepEqual(deleted, [PROMPT]);
+        });
+
+        it("keeps the prompt when the role could not be given, so they can try again", async () => {
+            const { interaction, deleted } = agreeFake({
+                customId: `degeneral:agree:${PROMPT}`,
+                guild: {
+                    members: {
+                        addRole: async () => {
+                            throw new Error("Missing Permissions");
+                        },
+                    },
+                },
+            });
+            const { janitor, released } = janitorFake();
+
+            await agreeToDegeneral(interaction, store, janitor);
+
+            assert.deepEqual([deleted, released], [[], []]);
+        });
+
+        it("keeps the prompt while access is closed or not set up", async () => {
+            for (const closed of [closedStore, { get: () => settings() }]) {
+                const { interaction, deleted } = agreeFake({
+                    customId: `degeneral:agree:${PROMPT}`,
+                });
+
+                await agreeToDegeneral(interaction, closed, janitorFake().janitor);
+
+                assert.deepEqual(deleted, []);
+            }
+        });
+
+        it("still confirms when the prompt is already gone or cannot be deleted", async () => {
+            for (const error of [
+                Object.assign(new Error("Unknown Message"), { code: 10008 }),
+                new Error("Missing Permissions"),
+            ]) {
+                const { interaction, edits } = agreeFake({
+                    customId: `degeneral:agree:${PROMPT}`,
+                    channel: {
+                        messages: {
+                            delete: async () => {
+                                throw error;
+                            },
+                        },
+                    },
+                });
+
+                await agreeToDegeneral(interaction, store, janitorFake().janitor);
+
+                assert.match(edits[0].content, /You now have access/);
+            }
+        });
+
+        it("does nothing about the prompt when the channel is not known", async () => {
+            const { interaction, edits } = agreeFake({
+                customId: `degeneral:agree:${PROMPT}`,
+                channel: null,
+            });
+            const { janitor, released } = janitorFake();
+
+            await agreeToDegeneral(interaction, store, janitor);
+
+            assert.match(edits[0].content, /You now have access/);
+            assert.deepEqual(released, [], "its timer stays, so it is still cleaned up");
+        });
     });
 });

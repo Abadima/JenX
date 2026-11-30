@@ -9,6 +9,7 @@ import {
     type DegeneralStore,
 } from "../../features/degeneral/store.js";
 import { ChannelCooldown } from "../../features/message-assistant/cooldown.js";
+import { pendingPrompts, type Deletable, type PendingPrompts } from "../../kernel/prompts.js";
 
 /** Helper module: loaded by ./index.ts, not registered as its own listener. */
 export const event = false;
@@ -28,7 +29,7 @@ export interface DegeneralMessage {
         content: string;
         components: ActionRowBuilder<ButtonBuilder>[];
         allowedMentions: { repliedUser: false };
-    }): Promise<unknown>;
+    }): Promise<Deletable>;
 }
 
 /**
@@ -73,6 +74,7 @@ export async function handleDegeneralMention(
     message: DegeneralMessage,
     store: Pick<DegeneralStore, "get"> = degeneralStore,
     cooldowns: DegeneralCooldowns = defaultCooldowns,
+    prompts: Pick<PendingPrompts, "keep"> = pendingPrompts,
 ): Promise<boolean> {
     if (message.guildId === null || !message.guild) return false;
 
@@ -110,11 +112,14 @@ export async function handleDegeneralMention(
             return false;
         }
 
-        await message.reply({
+        const prompt = await message.reply({
             content: DEGENERAL_CONFIG.prompt,
-            components: [enterRow()],
+            components: [enterRow(message.author.id)],
             allowedMentions: { repliedUser: false },
         });
+
+        // It cleans up after itself: deleted when the asker is done, after a while, or at shutdown.
+        prompts.keep(prompt, DEGENERAL_CONFIG.promptLifetimeMs);
     } catch (error) {
         release();
         throw error;

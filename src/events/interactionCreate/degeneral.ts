@@ -1,6 +1,6 @@
 import type { Interaction } from "discord.js";
 
-import { DEGENERAL_IDS } from "../../features/degeneral/config.js";
+import { parseDegeneralId } from "../../features/degeneral/config.js";
 import { agreeToDegeneral, enterDegeneral } from "../../features/degeneral/flow.js";
 
 export const name = "interactionCreate";
@@ -10,11 +10,11 @@ export const once = false;
 export async function execute(interaction: Interaction): Promise<void> {
     if (!interaction.isButton()) return;
 
-    switch (interaction.customId) {
-        case DEGENERAL_IDS.enter:
+    switch (parseDegeneralId(interaction.customId)?.action) {
+        case "enter":
             await enterDegeneral(interaction);
             return;
-        case DEGENERAL_IDS.agree:
+        case "agree":
             await agreeToDegeneral(interaction);
             return;
         default:
