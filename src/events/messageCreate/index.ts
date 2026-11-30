@@ -2,6 +2,7 @@ import type { ClientEvents, Message } from "discord.js";
 
 import { handleAnimeXLinks } from "./animexlinks.js";
 import { handleAutoDelete } from "./autodelete.js";
+import { handleDegeneralMention } from "./degeneral.js";
 
 export const name = "messageCreate" as keyof ClientEvents;
 export const once = false;
@@ -16,5 +17,8 @@ export async function execute(message: Message): Promise<void> {
 
     if (message.author.bot || message.webhookId) return;
 
-    await handleAnimeXLinks(message);
+    // One reply per message: a link answer already covers it.
+    if (await handleAnimeXLinks(message)) return;
+
+    await handleDegeneralMention(message);
 }
