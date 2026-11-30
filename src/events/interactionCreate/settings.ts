@@ -1,6 +1,7 @@
 import type { Interaction } from "discord.js";
 
 import { handleAutoDeleteMenu } from "../../features/auto-delete/menu.js";
+import { handleDegeneralMenu } from "../../features/degeneral/menu.js";
 import { MENU_PREFIX } from "../../features/settings/menu.js";
 
 export const name = "interactionCreate";
@@ -16,6 +17,9 @@ export async function execute(interaction: Interaction): Promise<void> {
     if (!interaction.customId.startsWith(MENU_PREFIX)) return;
 
     switch (interaction.customId.slice(MENU_PREFIX.length).split(":")[0]) {
+        case "degeneral":
+            await handleDegeneralMenu(interaction);
+            return;
         case "auto-delete":
             await handleAutoDeleteMenu(interaction);
             return;

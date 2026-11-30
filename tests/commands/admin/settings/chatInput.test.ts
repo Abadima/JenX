@@ -23,12 +23,15 @@ function fakeInteraction(subcommand: string, inGuild = true) {
 }
 
 describe("/settings", () => {
-    it("has the auto-delete subcommand and no options: the menus do the rest", () => {
+    it("has two subcommands and no options: the menus do the rest", () => {
         const json: any = data.toJSON();
 
         assert.deepEqual(
             json.options.map((option: any) => [option.type, option.name, option.options]),
-            [[1, "auto-delete", []]],
+            [
+                [1, "degeneral", []],
+                [1, "auto-delete", []],
+            ],
         );
     });
 
@@ -47,7 +50,7 @@ describe("/settings", () => {
         }
     });
 
-    for (const subcommand of ["auto-delete"]) {
+    for (const subcommand of ["degeneral", "auto-delete"]) {
         it(`opens the ${subcommand} menu privately`, async () => {
             const { interaction, replies } = fakeInteraction(subcommand);
 
@@ -61,7 +64,7 @@ describe("/settings", () => {
     }
 
     it("refuses outside a server", async () => {
-        const { interaction, replies } = fakeInteraction("auto-delete", false);
+        const { interaction, replies } = fakeInteraction("degeneral", false);
 
         await execute(interaction);
 

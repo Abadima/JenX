@@ -8,6 +8,7 @@ import {
 import { Logena } from "logena";
 
 import { openAutoDeleteMenu } from "../../../features/auto-delete/menu.js";
+import { openDegeneralMenu } from "../../../features/degeneral/menu.js";
 import { ephemeral } from "../../../features/settings/menu.js";
 import { command } from "./index.js";
 
@@ -18,6 +19,13 @@ export const data = new SlashCommandBuilder()
     .setDescription(command.description)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .setContexts(InteractionContextType.Guild)
+    .addSubcommand((subcommand) =>
+        subcommand
+            .setName("degeneral")
+            .setDescription(
+                "Set up Degeneral access: the role, ignored channels and the join button.",
+            ),
+    )
     .addSubcommand((subcommand) =>
         subcommand
             .setName("auto-delete")
@@ -40,6 +48,11 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
 
     try {
         switch (interaction.options.getSubcommand()) {
+            case "degeneral":
+                await interaction.reply(
+                    ephemeral(openDegeneralMenu(interaction.guild, interaction.guildId)),
+                );
+                return;
             case "auto-delete":
                 await interaction.reply(
                     ephemeral(openAutoDeleteMenu(interaction.guild, interaction.guildId)),
