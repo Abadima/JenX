@@ -14,7 +14,7 @@ export async function execute(interaction: Interaction): Promise<void> {
     // More robust validation for commands
     if (!command) {
         Logena.warn(`Unknown command: ${interaction.commandName}`);
-        
+
         if (!interaction.replied && !interaction.deferred) {
             await interaction.reply({
                 content: "This command is no longer available.",
@@ -27,7 +27,7 @@ export async function execute(interaction: Interaction): Promise<void> {
     // Check that the command has a chatInput handler
     if (!command.chatInput) {
         Logena.warn(`Command ${interaction.commandName} missing chat input handler`);
-        
+
         if (!interaction.replied && !interaction.deferred) {
             await interaction.reply({
                 content: "This command is no longer available.",

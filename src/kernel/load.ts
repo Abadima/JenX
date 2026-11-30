@@ -1,4 +1,4 @@
-import type { ApplicationCommandDataResolvable, ClientEvents, } from "discord.js";
+import type { ApplicationCommandDataResolvable, ClientEvents } from "discord.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { basename, dirname, join } from "node:path";
 import { readEntries } from "./loadFiles.js";
@@ -50,9 +50,7 @@ async function loadCommandEntry<T extends CommandType>(
         }
 
         if (!module.execute) {
-            throw new Error(
-                `Command entry point does not export "execute": ${file}`,
-            );
+            throw new Error(`Command entry point does not export "execute": ${file}`);
         }
 
         return { data: module.data, execute: module.execute };
@@ -61,17 +59,14 @@ async function loadCommandEntry<T extends CommandType>(
             `Failed to load command entry point '${type}' in '${commandPath}': ${formatError(error)}`,
         );
 
-        throw new Error(
-            `Failed to load command entry point '${type}' in '${commandPath}'`,
-            { cause: error },
-        );
+        throw new Error(`Failed to load command entry point '${type}' in '${commandPath}'`, {
+            cause: error,
+        });
     }
 }
 
 export async function loadCommands(): Promise<LoadedCommand[]> {
-    const { directories: categoryPaths } = await readEntries(
-        join(CONTENT_ROOT, "commands"),
-    );
+    const { directories: categoryPaths } = await readEntries(join(CONTENT_ROOT, "commands"));
     const commands: LoadedCommand[] = [];
 
     for (const categoryPath of categoryPaths) {
@@ -87,9 +82,7 @@ export async function loadCommands(): Promise<LoadedCommand[]> {
                 }>(definitionPath);
 
                 if (!module.command) {
-                    throw new Error(
-                        `Command does not export "command": ${definitionPath}`,
-                    );
+                    throw new Error(`Command does not export "command": ${definitionPath}`);
                 }
 
                 const loaded: LoadedCommand = {
@@ -102,9 +95,7 @@ export async function loadCommands(): Promise<LoadedCommand[]> {
 
                 commands.push(loaded);
             } catch (error) {
-                Logena.error(
-                    `Failed to load command '${category}': ${formatError(error)}`,
-                );
+                Logena.error(`Failed to load command '${category}': ${formatError(error)}`);
 
                 throw new Error(`Failed to load command '${category}'`, {
                     cause: error,
@@ -120,20 +111,14 @@ export async function loadCommands(): Promise<LoadedCommand[]> {
 function eventNameFromFile(file: string): keyof ClientEvents {
     const name = basename(file, ".js");
 
-    return (
-        name === "index" ? basename(dirname(file)) : name
-    ) as keyof ClientEvents;
+    return (name === "index" ? basename(dirname(file)) : name) as keyof ClientEvents;
 }
 
-export async function loadEvents(): Promise<
-    LoadedEvent<keyof ClientEvents>[]
-> {
+export async function loadEvents(): Promise<LoadedEvent<keyof ClientEvents>[]> {
     return loadEventDirectory(join(CONTENT_ROOT, "events"));
 }
 
-async function loadEventDirectory(
-    directory: string,
-): Promise<LoadedEvent<keyof ClientEvents>[]> {
+async function loadEventDirectory(directory: string): Promise<LoadedEvent<keyof ClientEvents>[]> {
     const { directories, files } = await readEntries(directory);
     const events: LoadedEvent<keyof ClientEvents>[] = [];
 
@@ -144,15 +129,13 @@ async function loadEventDirectory(
     }
 
     for (const subdirectory of directories) {
-        events.push(...await loadEventDirectory(subdirectory));
+        events.push(...(await loadEventDirectory(subdirectory)));
     }
 
     return events;
 }
 
-async function loadEvent(
-    file: string,
-): Promise<LoadedEvent<keyof ClientEvents> | null> {
+async function loadEvent(file: string): Promise<LoadedEvent<keyof ClientEvents> | null> {
     try {
         const module = await importModule<{
             name?: keyof ClientEvents;

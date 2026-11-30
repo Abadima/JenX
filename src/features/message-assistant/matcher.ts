@@ -1,8 +1,4 @@
-import {
-    ANIMEX_LINKS_CONFIG,
-    SECTION_KEYS,
-    type SectionKey,
-} from "./config.js";
+import { ANIMEX_LINKS_CONFIG, SECTION_KEYS, type SectionKey } from "./config.js";
 import { isPlausibleTypo } from "./typo.js";
 
 /**
@@ -50,9 +46,7 @@ for (const key of SECTION_KEYS) {
     }
 }
 
-const SINGULAR = new Map<string, string>(
-    CONFIG.pluralNouns.map((noun) => [`${noun}s`, noun]),
-);
+const SINGULAR = new Map<string, string>(CONFIG.pluralNouns.map((noun) => [`${noun}s`, noun]));
 const CLAUSE_BREAKERS = new Set<string>(CONFIG.clauseBreakers);
 
 /** Mentions, custom emoji and URLs: posting "animex.one" gives a link, it does not ask for one. */
@@ -177,10 +171,7 @@ for (const word of ALREADY_RIGHT) {
         if (word[index] === word[index + 1]) continue;
 
         const swapped =
-            word.slice(0, index) +
-            word[index + 1] +
-            word[index] +
-            word.slice(index + 2);
+            word.slice(0, index) + word[index + 1] + word[index] + word.slice(index + 2);
 
         if (ALREADY_RIGHT.has(swapped)) continue;
 
@@ -198,9 +189,7 @@ function nearTargets(token: string, ignoreGuard: boolean): string[] {
     for (const target of TYPO_TARGETS) {
         if (!isPlausibleTypo(token, target)) continue;
 
-        const twin = found.findIndex(
-            (word) => `${word}s` === target || `${target}s` === word,
-        );
+        const twin = found.findIndex((word) => `${word}s` === target || `${target}s` === word);
 
         if (twin === -1) {
             found.push(target);
@@ -237,10 +226,7 @@ interface Cut {
 function segment(token: string): Cut | undefined {
     if (token.length < 8 || token.length > 28) return undefined;
 
-    const cuts: (Cut | undefined)[] = Array.from(
-        { length: token.length + 1 },
-        () => undefined,
-    );
+    const cuts: (Cut | undefined)[] = Array.from({ length: token.length + 1 }, () => undefined);
 
     cuts[0] = { fixes: 0, words: [] };
 
@@ -266,8 +252,7 @@ function segment(token: string): Cut | undefined {
             if (
                 !current ||
                 candidate.fixes < current.fixes ||
-                (candidate.fixes === current.fixes &&
-                    candidate.words.length < current.words.length)
+                (candidate.fixes === current.fixes && candidate.words.length < current.words.length)
             ) {
                 cuts[end] = candidate;
             }
@@ -276,9 +261,7 @@ function segment(token: string): Cut | undefined {
 
     const result = cuts[token.length];
 
-    return result && result.words.length >= 3 && result.fixes <= 1
-        ? result
-        : undefined;
+    return result && result.words.length >= 3 && result.fixes <= 1 ? result : undefined;
 }
 
 interface Repaired {
@@ -302,8 +285,7 @@ function readingsOf(token: string): Partial[] {
         return options.map((word) => ({ words: [word], fixAt: [1], fixes: 1 }));
     }
 
-    const cut =
-        ALREADY_RIGHT.has(token) || GUARD.has(token) ? undefined : segment(token);
+    const cut = ALREADY_RIGHT.has(token) || GUARD.has(token) ? undefined : segment(token);
 
     if (cut) {
         return [
@@ -355,10 +337,7 @@ interface Reading {
 }
 
 /** Reads a clause as a request; `fixAt` charges only repairs inside the matched words. */
-function readClause(
-    text: string,
-    fixAt?: readonly number[],
-): Reading | undefined {
+function readClause(text: string, fixAt?: readonly number[]): Reading | undefined {
     if (CONFIG.clauseVetoes.some((pattern) => pattern.test(text))) {
         return undefined;
     }

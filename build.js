@@ -12,9 +12,7 @@ Logena.set({
     colors: {
         appName: "pink",
     },
-    debug:
-        process.argv.includes("--dev") ||
-        process.env.NODE_ENV === "development",
+    debug: process.argv.includes("--dev") || process.env.NODE_ENV === "development",
     useTimestamps: false,
 });
 
@@ -23,18 +21,11 @@ const nodePath = process.execPath;
 
 function resolveToolScript(toolName) {
     if (toolName === "tsc") {
-        return path.join(
-            repoRoot,
-            "node_modules",
-            "typescript",
-            "bin",
-            "tsc",
-        );
+        return path.join(repoRoot, "node_modules", "typescript", "bin", "tsc");
     }
 
     if (toolName === "oxlint") {
-        const binName =
-            process.platform === "win32" ? "oxlint.cmd" : "oxlint";
+        const binName = process.platform === "win32" ? "oxlint.cmd" : "oxlint";
 
         return path.join(repoRoot, "node_modules", ".bin", binName);
     }
@@ -46,9 +37,7 @@ function runCommand(file, args, { prefix } = {}) {
     return new Promise((resolve) => {
         const commandLabel = `${path.basename(file)} ${args.join(" ")} `.trim();
 
-        Logena.debug(
-            `${prefix ? `${prefix} ` : ""} RUNNING: ${commandLabel} `,
-        );
+        Logena.debug(`${prefix ? `${prefix} ` : ""} RUNNING: ${commandLabel} `);
 
         const child = spawn(file, args, {
             stdio: ["ignore", "pipe", "pipe"],
@@ -106,9 +95,8 @@ async function cleanBuild() {
         return true;
     } catch (error) {
         Logena.error(
-            `FAILED TO CLEAN BUILD: ${error instanceof Error
-                ? (error.stack ?? error.message)
-                : String(error)
+            `FAILED TO CLEAN BUILD: ${
+                error instanceof Error ? (error.stack ?? error.message) : String(error)
             } `,
         );
 
@@ -121,11 +109,7 @@ async function runOxlintFix() {
 
     const oxlintPath = resolveToolScript("oxlint");
 
-    const { code } = await runCommand(
-        oxlintPath,
-        ["--fix"],
-        { prefix: "OXLINT" },
-    );
+    const { code } = await runCommand(oxlintPath, ["--fix"], { prefix: "OXLINT" });
 
     if (code !== 0) {
         Logena.warn(`OXLINT EXITED WITH CODE ${code} `);
@@ -141,11 +125,9 @@ async function runTscBuild() {
 
     const tscPath = resolveToolScript("tsc");
 
-    const { code } = await runNodeScript(
-        tscPath,
-        ["--project", "tsconfig.json"],
-        { prefix: "TSC" },
-    );
+    const { code } = await runNodeScript(tscPath, ["--project", "tsconfig.json"], {
+        prefix: "TSC",
+    });
 
     if (code !== 0) {
         Logena.error(`TSC EXITED WITH CODE ${code} `);
@@ -161,20 +143,11 @@ function startTscWatch(onCompilationFinished) {
 
     Logena.info("STARTING TSC WATCH...");
 
-    const child = spawn(
-        nodePath,
-        [
-            tscPath,
-            "--watch",
-            "--project",
-            "tsconfig.json",
-        ],
-        {
-            stdio: ["ignore", "pipe", "pipe"],
-            windowsHide: true,
-            cwd: repoRoot,
-        },
-    );
+    const child = spawn(nodePath, [tscPath, "--watch", "--project", "tsconfig.json"], {
+        stdio: ["ignore", "pipe", "pipe"],
+        windowsHide: true,
+        cwd: repoRoot,
+    });
 
     const handleLine = (line, streamName) => {
         const trimmed = line.trimEnd();
@@ -209,9 +182,7 @@ function startTscWatch(onCompilationFinished) {
     });
 
     child.on("close", (code) => {
-        Logena.error(
-            `TSC WATCH EXITED WITH CODE ${code ?? 0} `,
-        );
+        Logena.error(`TSC WATCH EXITED WITH CODE ${code ?? 0} `);
 
         process.exit(code ?? 1);
     });
@@ -259,9 +230,7 @@ const tscWatchBuild = async () => {
 
     startTscWatch((errorCount) => {
         if (errorCount > 0) {
-            Logena.warn(
-                `TSC WATCH: FOUND ${errorCount} ERRORS(SKIPPING OXLINT)`,
-            );
+            Logena.warn(`TSC WATCH: FOUND ${errorCount} ERRORS(SKIPPING OXLINT)`);
 
             return;
         }

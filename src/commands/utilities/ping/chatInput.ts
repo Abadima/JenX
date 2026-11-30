@@ -7,9 +7,7 @@ export const data = new SlashCommandBuilder()
     .setName(command.name)
     .setDescription(command.description);
 
-export async function execute(
-    interaction: ChatInputCommandInteraction,
-): Promise<void> {
+export async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
     const startTime = performance.now();
 
     await interaction.reply({
@@ -21,10 +19,12 @@ export async function execute(
 
     const embed = new EmbedBuilder()
         .setTitle("Pong!")
-        .setDescription([
-            `**Gateway:** \`${gatewayLatency}ms\``,
-            `**Response:** \`${responseLatency.toFixed(2)}ms\``,
-        ].join("\n"));
+        .setDescription(
+            [
+                `**Gateway:** \`${gatewayLatency}ms\``,
+                `**Response:** \`${responseLatency.toFixed(2)}ms\``,
+            ].join("\n"),
+        );
 
     await interaction.editReply({
         content: null,

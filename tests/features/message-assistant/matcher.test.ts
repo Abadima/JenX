@@ -38,10 +38,7 @@ describe("configuration", () => {
     });
 
     it("keeps the word cap where scoring can still say yes", () => {
-        assert.ok(
-            length.maxWords <=
-                length.freeWords + (100 - threshold) / length.penaltyPerWord,
-        );
+        assert.ok(length.maxWords <= length.freeWords + (100 - threshold) / length.penaltyPerWord);
     });
 
     it("keeps the typo lists consistent", () => {
@@ -147,14 +144,22 @@ describe("message length", () => {
 describe("typos", () => {
     it("accepts only a slip of the fingers", () => {
         for (const [typed, intended] of [
-            ["wjat", "what"], ["linl", "link"], ["lnik", "link"], ["lik", "link"],
-            ["linkk", "link"], ["an8ime", "anime"], ["animec", "animex"],
+            ["wjat", "what"],
+            ["linl", "link"],
+            ["lnik", "link"],
+            ["lik", "link"],
+            ["linkk", "link"],
+            ["an8ime", "anime"],
+            ["animec", "animex"],
         ] as const) {
             assert.equal(isPlausibleTypo(typed, intended), true, typed);
         }
 
         for (const [typed, intended] of [
-            ["mhat", "what"], ["zhat", "what"], ["that", "what"], ["line", "link"],
+            ["mhat", "what"],
+            ["zhat", "what"],
+            ["that", "what"],
+            ["line", "link"],
         ] as const) {
             assert.equal(isPlausibleTypo(typed, intended), false, typed);
         }
@@ -162,9 +167,18 @@ describe("typos", () => {
 
     it("repairs a word into a key word", () => {
         for (const [typed, intended] of [
-            ["wjat", "what"], ["wehre", "where"], ["linl", "link"], ["wesite", "website"],
-            ["wacth", "watch"], ["sned", "send"], ["animec", "animex"], ["wheree", "where"],
-            ["te", "the"], ["teh", "the"], ["cna", "can"], ["yuo", "you"],
+            ["wjat", "what"],
+            ["wehre", "where"],
+            ["linl", "link"],
+            ["wesite", "website"],
+            ["wacth", "watch"],
+            ["sned", "send"],
+            ["animec", "animex"],
+            ["wheree", "where"],
+            ["te", "the"],
+            ["teh", "the"],
+            ["cna", "can"],
+            ["yuo", "you"],
         ] as const) {
             assert.deepEqual(repairOptions(typed), [intended], typed);
         }
@@ -172,8 +186,24 @@ describe("typos", () => {
 
     it("leaves real words and non-slips alone", () => {
         for (const word of [
-            "that", "there", "here", "line", "lina", "side", "size", "match", "catch",
-            "steam", "sent", "gave", "chat", "hats", "much", "nicer", "mhat", "ink",
+            "that",
+            "there",
+            "here",
+            "line",
+            "lina",
+            "side",
+            "size",
+            "match",
+            "catch",
+            "steam",
+            "sent",
+            "gave",
+            "chat",
+            "hats",
+            "much",
+            "nicer",
+            "mhat",
+            "ink",
         ]) {
             assert.deepEqual(repairOptions(word), [], word);
         }

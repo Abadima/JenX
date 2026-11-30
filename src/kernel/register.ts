@@ -1,9 +1,8 @@
-import type { ApplicationCommandDataResolvable, Client, ClientEvents, } from "discord.js";
+import type { ApplicationCommandDataResolvable, Client, ClientEvents } from "discord.js";
 import type { LoadedCommand, LoadedEvent } from "./types.js";
 import { loadCommands, loadEvents } from "./load.js";
 import { setCommands } from "./registry.js";
 import { Logena } from "logena";
-
 
 export async function register(client: Client): Promise<void> {
     const startTime = performance.now();
@@ -12,10 +11,7 @@ export async function register(client: Client): Promise<void> {
         throw new Error("Client application is not available");
     }
 
-    const [commands, events] = await Promise.all([
-        loadCommands(),
-        loadEvents(),
-    ]);
+    const [commands, events] = await Promise.all([loadCommands(), loadEvents()]);
 
     setCommands(commands);
 
@@ -32,12 +28,10 @@ export async function register(client: Client): Promise<void> {
     );
 }
 
-function commandData(
-    commands: readonly LoadedCommand[],
-): ApplicationCommandDataResolvable[] {
+function commandData(commands: readonly LoadedCommand[]): ApplicationCommandDataResolvable[] {
     // Hardcoded list of command types - these should match the CommandType definition
     const commandTypes = ["chatInput", "userContext", "messageContext"] as const;
-    
+
     return commands.flatMap((command) =>
         commandTypes.flatMap((type) => {
             const entry = command[type];
@@ -51,10 +45,7 @@ function commandData(
  * The single error boundary for listeners: handlers may throw and the process
  * keeps running.
  */
-function registerEvent<K extends keyof ClientEvents>(
-    client: Client,
-    event: LoadedEvent<K>,
-): void {
+function registerEvent<K extends keyof ClientEvents>(client: Client, event: LoadedEvent<K>): void {
     const execute = (...args: ClientEvents[K]): void => {
         void (async () => {
             try {

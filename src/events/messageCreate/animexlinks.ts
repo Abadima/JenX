@@ -50,9 +50,7 @@ function buildEmbed(
         .addFields({ name: "Links", value: links.join("\n") });
 }
 
-export async function handleAnimeXLinks(
-    message: LinkRequestMessage,
-): Promise<boolean> {
+export async function handleAnimeXLinks(message: LinkRequestMessage): Promise<boolean> {
     const startedAt = performance.now();
     const result = matchAnimeXLinks(message.content);
     const matchMs = Math.max(0, performance.now() - startedAt);

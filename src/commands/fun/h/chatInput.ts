@@ -7,8 +7,6 @@ export const data = new SlashCommandBuilder()
     .setName(command.name)
     .setDescription(command.description);
 
-export async function execute(
-    interaction: ChatInputCommandInteraction,
-): Promise<void> {
+export async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
     await interaction.reply("h");
 }

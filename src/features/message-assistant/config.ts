@@ -85,15 +85,7 @@ const words = (text: string) => text.trim().split(/\s+/);
 const ANIMEX_NAMES = ["animex", "animx", "animexx", "anime x"] as const;
 
 /** Nouns that can name a destination, alone or after the site name. */
-const LINK_NOUNS = [
-    "url",
-    "link",
-    "website",
-    "site",
-    "homepage",
-    "page",
-    "one",
-] as const;
+const LINK_NOUNS = ["url", "link", "website", "site", "homepage", "page", "one"] as const;
 
 const SECTIONS: Record<SectionKey, AnimeXSection> = {
     homepage: {
@@ -124,9 +116,9 @@ export const SECTION_KEYS = Object.keys(SECTIONS) as SectionKey[];
 const SECTION_WORDS = SECTION_KEYS.flatMap((key) => SECTIONS[key].keywords);
 
 /** Anything a request can point at. */
-const REFERENCE = [
-    ...new Set<string>([...LINK_NOUNS, ...SECTION_WORDS, ...ANIMEX_NAMES]),
-].join("|");
+const REFERENCE = [...new Set<string>([...LINK_NOUNS, ...SECTION_WORDS, ...ANIMEX_NAMES])].join(
+    "|",
+);
 
 const REQUEST_VERBS = "send|share|drop|give|gimme|paste|dm|post|link|pass|hand|show|tell";
 
@@ -228,17 +220,37 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
             "what whats where wheres which link website site homepage animex anime watch stream send share give drop please",
         ),
         shorthand: {
-            te: "the", teh: "the", hte: "the", tje: "the",
-            wat: "what", wht: "what", wut: "what", wha: "what",
-            wats: "whats", whts: "whats", wuts: "whats",
-            ths: "this", thsi: "this", tihs: "this", lnk: "link", snd: "send",
+            te: "the",
+            teh: "the",
+            hte: "the",
+            tje: "the",
+            wat: "what",
+            wht: "what",
+            wut: "what",
+            wha: "what",
+            wats: "whats",
+            whts: "whats",
+            wuts: "whats",
+            ths: "this",
+            thsi: "this",
+            tihs: "this",
+            lnk: "link",
+            snd: "send",
         },
         guard: TYPO_GUARD,
         known: [
             ...new Set(
                 [
-                    LEAD_WORDS, DETERMINER, OBJECT_PRONOUN, ADJECTIVE, SITE_NOUN,
-                    REQUEST_VERBS, NAME, SECTION_WORD, POLITE, FRAME_WORDS,
+                    LEAD_WORDS,
+                    DETERMINER,
+                    OBJECT_PRONOUN,
+                    ADJECTIVE,
+                    SITE_NOUN,
+                    REQUEST_VERBS,
+                    NAME,
+                    SECTION_WORD,
+                    POLITE,
+                    FRAME_WORDS,
                 ]
                     .join("|")
                     .split(/[|\s]+/),
@@ -248,20 +260,10 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
             "what whats where wheres which is are was were the an this that these those your ur its me us it them can you to for site link url website homepage animex animx anime please pls plz send share give drop watch stream",
         ),
     },
-    keywords: [
-        ...ANIMEX_NAMES,
-        "website",
-        "site",
-        "url",
-        "link",
-        "homepage",
-        ...MEDIA_WORDS,
-    ],
+    keywords: [...ANIMEX_NAMES, "website", "site", "url", "link", "homepage", ...MEDIA_WORDS],
     topicPatterns: [
         // "catalog page": a section word names a destination.
-        new RegExp(
-            String.raw`\b(?:${SECTION_WORD})\s+(?:page|link|url)\b`,
-        ),
+        new RegExp(String.raw`\b(?:${SECTION_WORD})\s+(?:page|link|url)\b`),
     ],
     names: ANIMEX_NAMES,
     patterns: [
@@ -278,9 +280,7 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
             String.raw`^${LEAD}how\s+(?:can|could|should|do|does|would|will|to)\s+(?:(?:i|we|you|u|one)\s+)?(?:(?:get to|go to|access|open|reach|visit|find)\s+${FILL}${DESTINATION}|(?:watch|stream)\s+(?:(?:${ADJECTIVE})\s+)?anime\b)`,
         ),
         // "send me the link", "gimme animex"
-        new RegExp(
-            String.raw`^${LEAD}(?:${REQUEST_VERBS})\s+${FILL}${DESTINATION}`,
-        ),
+        new RegExp(String.raw`^${LEAD}(?:${REQUEST_VERBS})\s+${FILL}${DESTINATION}`),
         // "need the link", "looking for animex"
         new RegExp(
             String.raw`^${LEAD}(?:(?:i|im|we|someone)\s+)?(?:(?:need|want)(?:\s+to\s+(?:find|get|see|access|visit|open|go to))?|looking for|look for|searching for|trying to find)\s+${FILL}${DESTINATION}`,
@@ -332,9 +332,7 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
             String.raw`\b(?:give|giving)\s+${FILL}${DESTINATION}\s+(?:a|an|another|some|more|time|chance|try|shot|break|minute|second|sec|moment)\b`,
         ),
         // "share the site with your friends".
-        new RegExp(
-            String.raw`\b(?:share|sharing|spread)\s+${FILL}${DESTINATION}\s+with\b`,
-        ),
+        new RegExp(String.raw`\b(?:share|sharing|spread)\s+${FILL}${DESTINATION}\s+with\b`),
         // First-person statements, unless a question word comes first.
         new RegExp(
             String.raw`^${NOT_QUESTION}\b(?:${FIRST_PERSON})\b.*\b(?:${STATEMENT_VERBS})\b.*\b(?:${REFERENCE})\b`,
@@ -346,13 +344,9 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
             String.raw`\b(?:built|building|make|making|made|design|designing|develop|developing|create|creating|host|hosting)\b.*\b(?:${SITE}|domain)\b`,
         ),
         // Site building/hosting talk and outages.
-        new RegExp(
-            String.raw`\b(?:${SITE})\b.*\b(?:${SITE_TROUBLE})\b`,
-        ),
+        new RegExp(String.raw`\b(?:${SITE})\b.*\b(?:${SITE_TROUBLE})\b`),
         // "need a website for my portfolio".
-        new RegExp(
-            String.raw`\b(?:${SITE})\s+for\s+(?:my|our|your)\b`,
-        ),
+        new RegExp(String.raw`\b(?:${SITE})\s+for\s+(?:my|our|your)\b`),
         // Dislike of links or sites.
         new RegExp(String.raw`\bhate\b.*\b(?:${SITE}|url|link)\b`),
         // Personal scheduling, not the AnimeX schedule.
@@ -360,9 +354,7 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
         // Broken link bug reports.
         /\b(?:broken|dead)\s+(?:link|url)\b/,
         // First-person ownership: "where is my website".
-        new RegExp(
-            String.raw`\b(?:my|our)\s+(?:${LINK_NOUNS.join("|")}|${SECTION_WORD})\b`,
-        ),
+        new RegExp(String.raw`\b(?:my|our)\s+(?:${LINK_NOUNS.join("|")}|${SECTION_WORD})\b`),
         // Polls: "which website do you guys use".
         new RegExp(
             String.raw`\b(?:what|which)\s+(?:${SITE})\s+(?:do|did|does|would|should|are|have|has)\s+(?:you|u|ya|yall|guys|everyone|anyone|people|ppl)\b`,
@@ -372,9 +364,7 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
         // Their own work: "i need a link to my portfolio".
         new RegExp(String.raw`\b(?:my|our)\s+(?:${PERSONAL_PROJECTS})\b`),
         // Recommendation requests: "what's a good anime site".
-        new RegExp(
-            String.raw`\b(?:${RECOMMENDATION})\b.*\b(?:${SITE})\b`,
-        ),
+        new RegExp(String.raw`\b(?:${RECOMMENDATION})\b.*\b(?:${SITE})\b`),
         // Another service is the actual subject.
         new RegExp(String.raw`\b(?:${OTHER_SERVICES})\b`),
     ],
@@ -383,7 +373,6 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
         title: "👋 Hey there!",
         description: "Here's some links that might help.",
         color: 0xe0d8d0,
-        thumbnail:
-            "https://i.pinimg.com/564x/a9/f5/b5/a9f5b5aee5495e2b2169ff42079c9b28.jpg",
+        thumbnail: "https://i.pinimg.com/564x/a9/f5/b5/a9f5b5aee5495e2b2169ff42079c9b28.jpg",
     },
 };

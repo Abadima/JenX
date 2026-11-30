@@ -36,9 +36,7 @@ export type LoadedCommand = {
     [T in CommandType]?: CommandEntry<CommandInteractions[T]>;
 };
 
-export interface LoadedEvent<
-    K extends keyof ClientEvents = keyof ClientEvents,
-> {
+export interface LoadedEvent<K extends keyof ClientEvents = keyof ClientEvents> {
     name: K;
     once?: boolean;
     execute: (...args: ClientEvents[K]) => unknown;

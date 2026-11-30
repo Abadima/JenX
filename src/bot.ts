@@ -18,9 +18,7 @@ const client = new Client({
         GatewayIntentBits.MessageContent,
     ],
     presence: {
-        activities: [
-            { name: "Watching Frieren on AnimeX", type: ActivityType.Watching },
-        ],
+        activities: [{ name: "Watching Frieren on AnimeX", type: ActivityType.Watching }],
         status: "online",
     },
 });

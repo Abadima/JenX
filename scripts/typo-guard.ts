@@ -10,10 +10,7 @@ import { repairOptions } from "../src/features/message-assistant/matcher.js";
 
 const { typos, pluralNouns } = ANIMEX_LINKS_CONFIG;
 // Folded plurals and shorthand ("wats") are repaired on purpose.
-const skip = new Set([
-    ...pluralNouns.map((noun) => `${noun}s`),
-    ...Object.keys(typos.shorthand),
-]);
+const skip = new Set([...pluralNouns.map((noun) => `${noun}s`), ...Object.keys(typos.shorthand)]);
 
 const guard = readFileSync(process.argv[2] ?? "", "utf8")
     .split(/\s+/)

@@ -6,10 +6,7 @@ export interface DirectoryEntries {
     files: string[];
 }
 
-export async function readEntries(
-    directory: string,
-    extension = ".js",
-): Promise<DirectoryEntries> {
+export async function readEntries(directory: string, extension = ".js"): Promise<DirectoryEntries> {
     const entries = await readdir(directory, {
         withFileTypes: true,
     });
