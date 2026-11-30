@@ -1,5 +1,6 @@
 import { ActivityType, Client, GatewayIntentBits } from "discord.js";
 import { startHeartbeat } from "./features/health/heartbeat.js";
+import { Lifecycle } from "./kernel/lifecycle.js";
 import { register } from "./kernel/register.js";
 import { Logena } from "logena";
 
@@ -16,6 +17,12 @@ Logena.set({
     useTimestamps: true,
 });
 
+const token = process.env.DISCORD_TOKEN;
+
+if (!token) {
+    throw new Error("DISCORD_TOKEN is not set");
+}
+
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -28,22 +35,35 @@ const client = new Client({
     },
 });
 
+// Only writes while the gateway is ready, so it is safe to start before login.
+const stopHeartbeat = startHeartbeat(client);
+
+// Stop, Ctrl+C and crashes all end here: finish running handlers, then leave
+// the gateway cleanly so the bot goes offline at once instead of timing out.
+const lifecycle = new Lifecycle({
+    close: async () => {
+        stopHeartbeat();
+        await client.destroy();
+        Logena.info("Disconnected from Discord");
+    },
+});
+
+lifecycle.listen();
+
 client.once("clientReady", () => {
-    void register(client).catch((error: unknown) => {
+    void register(client, lifecycle).catch((error: unknown) => {
         Logena.error(
             `Registration failed: ${error instanceof Error ? error.message : String(error)}`,
         );
 
-        process.exit(1);
+        void lifecycle.stop(1);
     });
 });
 
-const token = process.env.DISCORD_TOKEN;
+try {
+    await client.login(token);
+} catch (error: unknown) {
+    Logena.error(`Login failed: ${error instanceof Error ? error.message : String(error)}`);
 
-if (!token) {
-    throw new Error("DISCORD_TOKEN is not set");
+    await lifecycle.stop(1);
 }
-
-await client.login(token);
-
-startHeartbeat(client);

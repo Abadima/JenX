@@ -1,10 +1,14 @@
 import type { ApplicationCommandDataResolvable, Client, ClientEvents } from "discord.js";
 import type { LoadedCommand, LoadedEvent } from "./types.js";
+import type { Lifecycle } from "./lifecycle.js";
 import { loadCommands, loadEvents } from "./load.js";
 import { setCommands } from "./registry.js";
 import { Logena } from "logena";
 
-export async function register(client: Client): Promise<void> {
+/** What listeners need from the process lifecycle: report running work, stop at shutdown. */
+export type HandlerTracker = Pick<Lifecycle, "track" | "stopping">;
+
+export async function register(client: Client, lifecycle: HandlerTracker): Promise<void> {
     const startTime = performance.now();
 
     if (!client.application) {
@@ -16,7 +20,7 @@ export async function register(client: Client): Promise<void> {
     setCommands(commands);
 
     for (const event of events) {
-        registerEvent(client, event);
+        registerEvent(client, event, lifecycle);
     }
 
     await client.application.commands.set(commandData(commands));
@@ -43,19 +47,28 @@ function commandData(commands: readonly LoadedCommand[]): ApplicationCommandData
 
 /**
  * The single error boundary for listeners: handlers may throw and the process
- * keeps running.
+ * keeps running. Running handlers are tracked so a shutdown can wait for them,
+ * and no new one starts once it has begun.
  */
-function registerEvent<K extends keyof ClientEvents>(client: Client, event: LoadedEvent<K>): void {
+function registerEvent<K extends keyof ClientEvents>(
+    client: Client,
+    event: LoadedEvent<K>,
+    lifecycle: HandlerTracker,
+): void {
     const execute = (...args: ClientEvents[K]): void => {
-        void (async () => {
-            try {
-                await event.execute(...args);
-            } catch (error: unknown) {
-                Logena.error(
-                    `Error encountered in event execution [${String(event.name)}]: ${error instanceof Error ? error.message : String(error)}`,
-                );
-            }
-        })();
+        if (lifecycle.stopping) return;
+
+        lifecycle.track(
+            (async () => {
+                try {
+                    await event.execute(...args);
+                } catch (error: unknown) {
+                    Logena.error(
+                        `Error encountered in event execution [${String(event.name)}]: ${error instanceof Error ? error.message : String(error)}`,
+                    );
+                }
+            })(),
+        );
     };
 
     if (event.once) {
