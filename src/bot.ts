@@ -2,6 +2,7 @@ import { ActivityType, Client, GatewayIntentBits } from "discord.js";
 import { startHeartbeat } from "./features/health/heartbeat.js";
 import { Lifecycle } from "./kernel/lifecycle.js";
 import { register } from "./kernel/register.js";
+import { leanCache } from "./kernel/cache.js";
 import { Logena } from "logena";
 
 // dotenv is a devDependency; production gets its env from the host.
@@ -23,12 +24,14 @@ if (!token) {
     throw new Error("DISCORD_TOKEN is not set");
 }
 
-const client = new Client({
+const client: Client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.MessageContent,
     ],
+    // No message, user or member history is kept; see kernel/cache.ts.
+    makeCache: leanCache(() => client.user?.id),
     presence: {
         activities: [{ name: "Watching Frieren on AnimeX", type: ActivityType.Watching }],
         status: "online",
