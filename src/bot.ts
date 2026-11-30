@@ -1,7 +1,11 @@
 import { ActivityType, Client, GatewayIntentBits } from "discord.js";
 import { register } from "./kernel/register.js";
 import { Logena } from "logena";
-import "dotenv/config";
+
+// dotenv is a devDependency; production gets its env from the host.
+if (process.env.NODE_ENV !== "production") {
+    await import("dotenv/config");
+}
 
 Logena.set({
     appName: "JenX",
