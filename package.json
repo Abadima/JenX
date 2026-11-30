@@ -20,6 +20,7 @@
     "build:bun": "bun build.js",
     "build:watch": "bun build.js --watch",
     "build:watch:bun": "bun build.js --watch",
+    "lint": "bunx --bun oxlint --fix src tests scripts build.js && bunx --bun oxfmt --write src tests scripts build.js",
     "start": "bun .",
     "start:node": "node .",
     "start:bun": "bun .",
