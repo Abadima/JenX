@@ -11,6 +11,20 @@
  * flaky).
  */
 
+import {
+    ADJECTIVE,
+    CLAUSE_BREAKERS,
+    DETERMINER,
+    LEAD,
+    LEAD_WORDS,
+    OBJECT_PRONOUN,
+    POLITE,
+    TRAIL,
+    TYPO_GUARD,
+    TYPO_SHORTHAND,
+    words,
+} from "./grammar.js";
+
 export type SectionKey = "homepage" | "catalog" | "schedule" | "community";
 
 export interface AnimeXSection {
@@ -79,8 +93,6 @@ export interface AnimeXLinksConfig {
     };
 }
 
-const words = (text: string) => text.trim().split(/\s+/);
-
 /** Accepted spellings and near-typos of the site name. */
 const ANIMEX_NAMES = ["animex", "animx", "animexx", "anime x"] as const;
 
@@ -122,8 +134,6 @@ const REFERENCE = [...new Set<string>([...LINK_NOUNS, ...SECTION_WORDS, ...ANIME
 
 const REQUEST_VERBS = "send|share|drop|give|gimme|paste|dm|post|link|pass|hand|show|tell";
 
-const POLITE = "pls|plz|please";
-
 const MEDIA_WORDS = ["watch", "watching", "stream", "streaming"] as const;
 
 const NAME = ANIMEX_NAMES.join("|");
@@ -132,26 +142,9 @@ const SECTION_WORD = SECTION_WORDS.join("|");
 
 const DESTINATION = String.raw`(?:(?:${NAME})(?:\s+(?:${SITE_NOUN}|one|${SECTION_WORD})(?:\s+(?:page|link|url))?)?|(?:${SITE_NOUN})|(?:${SECTION_WORD})(?:\s+(?:page|link|url))?)\b`;
 
-const OBJECT_PRONOUN = "me|us|it|them";
-const DETERMINER = "the|a|an|that|this|those|these|your|ur|its|dat";
-const ADJECTIVE =
-    "official|new|real|actual|latest|current|working|proper|correct|right|direct|updated|main|original";
-
 /** The only words allowed between an ask and its destination. */
 const FILLER = `(?:${OBJECT_PRONOUN}|${DETERMINER}|${ADJECTIVE}|${NAME}|${SITE_NOUN})`;
 const FILL = String.raw`(?:${FILLER}\s+){0,5}`;
-
-const LEAD_WORDS = [
-    "hey|hi|hello|yo|ok|okay|um|uh|hmm|well|just|quick|sorry|lol|bro|bruh|dude|man|mate",
-    "guys|everyone|everybody|folks|people|chat|fam|gang|team|mod|mods|admin",
-    "new|here|excuse|me|question|q",
-    "pls|plz|please|kindly|thanks|thx|ty",
-    "anyone|anybody|someone|somebody|can|could|would|will|you|u|ya|yall|y all",
-].join("|");
-
-const LEAD = String.raw`(?:(?:${LEAD_WORDS})\s+){0,6}`;
-
-const TRAIL = String.raw`(?:\s+(?:pls|plz|please|thanks|thx|ty|again|here|rn|now|asap))*$`;
 
 /** The other words the frames spell out; the typo repair leaves them alone. */
 const FRAME_WORDS =
@@ -186,14 +179,6 @@ const FIRST_PERSON = "i|im|id|ive|ill|we|weve";
 
 const NOT_QUESTION = String.raw`(?:(?!(?:${QUESTION_START})\b)[a-z0-9]+\s+)*`;
 
-/** Generated, not hand-edited: `bun scripts/typo-guard.ts <word list>`. */
-const TYPO_GUARD = words(`
-    amy aws crop dose drip droop ese five form fro gibe giver gives gte hare
-    hats hive juts kink lease lino mani noe odes oink pink pleas pleased pleases
-    pots rae sends sens shade shard shared sharer shares sire sited sits snare
-    steam streak suite swatch thees weer wend whee whereas
-`);
-
 export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
     enabled: true,
     cooldownMs: 60_000, // 60_000
@@ -210,33 +195,14 @@ export const ANIMEX_LINKS_CONFIG: AnimeXLinksConfig = {
         penaltyPerWord: 1,
     },
     pluralNouns: [...SITE_NOUN.split("|"), ...SECTION_WORDS, "anime", "episode", "show"],
-    clauseBreakers: words(
-        "but so and because cuz bc cause then also btw anyway anyways however since while although though if when whenever until before after",
-    ),
+    clauseBreakers: CLAUSE_BREAKERS,
     typos: {
         penalty: 3,
         maxFixes: 3,
         targets: words(
             "what whats where wheres which link website site homepage animex anime watch stream send share give drop please",
         ),
-        shorthand: {
-            te: "the",
-            teh: "the",
-            hte: "the",
-            tje: "the",
-            wat: "what",
-            wht: "what",
-            wut: "what",
-            wha: "what",
-            wats: "whats",
-            whts: "whats",
-            wuts: "whats",
-            ths: "this",
-            thsi: "this",
-            tihs: "this",
-            lnk: "link",
-            snd: "send",
-        },
+        shorthand: TYPO_SHORTHAND,
         guard: TYPO_GUARD,
         known: [
             ...new Set(
