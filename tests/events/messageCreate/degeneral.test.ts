@@ -273,4 +273,32 @@ describe("handleDegeneralMention", () => {
             true,
         );
     });
+
+    it("prompts in a channel every 30 seconds, not sooner", async () => {
+        const realNow = Date.now;
+        const start = 1_700_000_000_000;
+        const shared = cooldowns();
+        const asks = (id: string) => fakeMessage({ author: { id } }).message;
+
+        try {
+            Date.now = () => start;
+            assert.equal(await handleDegeneralMention(asks("u1"), store, shared), true);
+
+            Date.now = () => start + 29_999;
+            assert.equal(
+                await handleDegeneralMention(asks("u2"), store, shared),
+                false,
+                "29.999s later",
+            );
+
+            Date.now = () => start + 30_000;
+            assert.equal(
+                await handleDegeneralMention(asks("u3"), store, shared),
+                true,
+                "30s later",
+            );
+        } finally {
+            Date.now = realNow;
+        }
+    });
 });

@@ -20,7 +20,7 @@ export const DEGENERAL_CONFIG = {
     panel: "Want into Degeneral? Read the notice and agree to get access.",
 
     /** At most one prompt per channel and per person in these windows. */
-    channelCooldownMs: 60_000,
+    channelCooldownMs: 30_000,
     userCooldownMs: 60 * 60_000,
 } as const;
 

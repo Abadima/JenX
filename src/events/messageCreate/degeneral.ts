@@ -65,7 +65,7 @@ function isIgnored(settings: DegeneralSettings, message: DegeneralMessage): bool
  * are not asks. Only then does it spend a lookup, and a person found to have
  * the role is remembered for the cooldown window, so a member asking in their
  * own channel costs one lookup an hour, not one per message. At most one
- * prompt per channel per minute and one per person per hour.
+ * prompt per channel per 30 seconds and one per person per hour.
  *
  * Resolves `true` when it replied.
  */
