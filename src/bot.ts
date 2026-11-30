@@ -1,4 +1,5 @@
 import { ActivityType, Client, GatewayIntentBits } from "discord.js";
+import { startHeartbeat } from "./features/health/heartbeat.js";
 import { register } from "./kernel/register.js";
 import { Logena } from "logena";
 
@@ -44,3 +45,5 @@ if (!token) {
 }
 
 await client.login(token);
+
+startHeartbeat(client);

@@ -17,5 +17,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY package.json ./
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+    CMD test -n "$(find /tmp/jenx-healthy -mmin -1 2>/dev/null)"
 USER bun
 CMD ["bun", "build/bot.js"]
