@@ -35,7 +35,12 @@ describe("DegeneralStore", () => {
         await store.update("g1", { ignored: ["c1", "c2"] });
         await store.update("g1", { enabled: false });
 
-        assert.deepEqual(store.get("g1"), { roleId: "r1", enabled: false, ignored: ["c1", "c2"] });
+        assert.deepEqual(store.get("g1"), {
+            roleId: "r1",
+            enabled: false,
+            ignored: ["c1", "c2"],
+            ignoredRoles: [],
+        });
     });
 
     it("resolves to the settings as they are now", async () => {
@@ -45,6 +50,7 @@ describe("DegeneralStore", () => {
             roleId: "r1",
             enabled: false,
             ignored: [],
+            ignoredRoles: [],
         });
     });
 
@@ -106,6 +112,7 @@ describe("DegeneralStore", () => {
             roleId: "r1",
             enabled: false,
             ignored: ["c1"],
+            ignoredRoles: [],
         });
     });
 
@@ -118,6 +125,7 @@ describe("DegeneralStore", () => {
             roleId: "r1",
             enabled: true,
             ignored: [],
+            ignoredRoles: [],
         });
     });
 
@@ -135,6 +143,7 @@ describe("DegeneralStore", () => {
             roleId: "r1",
             enabled: true,
             ignored: ["c1", "c2"],
+            ignoredRoles: [],
         });
     });
 
@@ -163,5 +172,80 @@ describe("DegeneralStore", () => {
 
         await assert.rejects(store.update("g1", { roleId: "r1" }));
         assert.equal(store.get("g1").roleId, undefined);
+    });
+});
+
+describe("DegeneralStore ignored roles", () => {
+    it("starts empty", () => {
+        assert.deepEqual(new DegeneralStore(nextFile()).get("g1").ignoredRoles, []);
+    });
+
+    it("changes without touching the other settings", async () => {
+        const store = new DegeneralStore(nextFile());
+
+        await store.update("g1", { roleId: "r1", ignored: ["c1"] });
+        await store.update("g1", { ignoredRoles: ["bad1", "bad2"] });
+
+        assert.deepEqual(store.get("g1"), {
+            roleId: "r1",
+            enabled: true,
+            ignored: ["c1"],
+            ignoredRoles: ["bad1", "bad2"],
+        });
+
+        await store.update("g1", { enabled: false });
+
+        assert.deepEqual(store.get("g1").ignoredRoles, ["bad1", "bad2"]);
+    });
+
+    it("ignores repeated ids and clears with an empty list", async () => {
+        const store = new DegeneralStore(nextFile());
+
+        await store.update("g1", { ignoredRoles: ["a", "a", "b"] });
+        assert.deepEqual(store.get("g1").ignoredRoles, ["a", "b"]);
+
+        await store.update("g1", { ignoredRoles: [] });
+        assert.deepEqual(store.get("g1").ignoredRoles, []);
+    });
+
+    it("keeps guilds apart", async () => {
+        const store = new DegeneralStore(nextFile());
+
+        await store.update("g1", { ignoredRoles: ["a"] });
+
+        assert.deepEqual(store.get("g2").ignoredRoles, []);
+    });
+
+    it("writes them only when there are some, and keeps a guild that has nothing else", async () => {
+        const file = nextFile();
+        const store = new DegeneralStore(file);
+
+        await store.update("g1", { ignoredRoles: ["a"] });
+        assert.deepEqual(JSON.parse(await readFile(file, "utf8")), { g1: { ignoredRoles: ["a"] } });
+
+        await store.update("g1", { ignoredRoles: [] });
+        assert.deepEqual(JSON.parse(await readFile(file, "utf8")), {});
+    });
+
+    it("persists across instances", async () => {
+        const file = nextFile();
+
+        await new DegeneralStore(file).update("g1", { ignoredRoles: ["a", "b"] });
+
+        assert.deepEqual(new DegeneralStore(file).get("g1").ignoredRoles, ["a", "b"]);
+    });
+
+    it("refuses to start on a malformed list instead of overwriting it", async () => {
+        for (const content of [
+            JSON.stringify({ g1: { ignoredRoles: "a" } }),
+            JSON.stringify({ g1: { ignoredRoles: [1] } }),
+            JSON.stringify({ g1: { ignoredRoles: {} } }),
+        ]) {
+            const file = nextFile();
+
+            await writeFile(file, content);
+            assert.throws(() => new DegeneralStore(file), undefined, content);
+            assert.equal(await readFile(file, "utf8"), content);
+        }
     });
 });

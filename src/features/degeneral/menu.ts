@@ -13,6 +13,7 @@ import { Logena } from "logena";
 
 import {
     MAX_PICKED_CHANNELS,
+    MAX_PICKED_ROLES,
     menuId,
     menuMessage,
     overLimitNote,
@@ -28,6 +29,7 @@ import { degeneralStore, type DegeneralSettings, type DegeneralStore } from "./s
 export const DEGENERAL_MENU_IDS = {
     role: menuId("degeneral", "role"),
     ignore: menuId("degeneral", "ignore"),
+    ignoreRoles: menuId("degeneral", "ignore-roles"),
     toggle: menuId("degeneral", "toggle"),
     panel: menuId("degeneral", "panel"),
 } as const;
@@ -75,6 +77,16 @@ export function renderDegeneralMenu(
         ignoreSelect.setDefaultChannels(settings.ignored.slice(0, MAX_PICKED_CHANNELS));
     }
 
+    const ignoreRolesSelect = new RoleSelectMenuBuilder()
+        .setCustomId(DEGENERAL_MENU_IDS.ignoreRoles)
+        .setPlaceholder("No roles ignored")
+        .setMinValues(0)
+        .setMaxValues(MAX_PICKED_ROLES);
+
+    if (settings.ignoredRoles.length) {
+        ignoreRolesSelect.setDefaultRoles(settings.ignoredRoles.slice(0, MAX_PICKED_ROLES));
+    }
+
     const toggle = new ButtonBuilder()
         .setCustomId(DEGENERAL_MENU_IDS.toggle)
         .setLabel(settings.enabled ? "Close access" : "Reopen access")
@@ -97,6 +109,7 @@ export function renderDegeneralMenu(
                         `## ${stateIcon(settings)} Degeneral`,
                         ...notes,
                         ...overLimitNote(settings.ignored.length),
+                        ...overLimitNote(settings.ignoredRoles.length, "roles"),
                     ].join("\n"),
                 ),
             )
@@ -105,6 +118,8 @@ export function renderDegeneralMenu(
             .addActionRowComponents(row(roleSelect))
             .addTextDisplayComponents(text(`**Ignored channels** (up to ${MAX_PICKED_CHANNELS}).`))
             .addActionRowComponents(row(ignoreSelect))
+            .addTextDisplayComponents(text(`**Ignored roles** (up to ${MAX_PICKED_ROLES}).`))
+            .addActionRowComponents(row(ignoreRolesSelect))
             .addSeparatorComponents(new SeparatorBuilder())
             .addActionRowComponents(row(toggle))
             .addTextDisplayComponents(text("**Panel**"))
@@ -178,8 +193,9 @@ export async function handleDegeneralMenu(
 
     if (!guild || !guildId) return;
 
-    // Discord already limits a pick to the select's maximum; this keeps the stored list within it regardless.
-    const picked = (interaction.values ?? []).slice(0, MAX_PICKED_CHANNELS);
+    // Discord already limits a pick to the select's maximum; each list is cut to it regardless.
+    const values = interaction.values ?? [];
+    const picked = values.slice(0, MAX_PICKED_CHANNELS);
     const notes: string[] = [];
     let deferred = false;
 
@@ -199,6 +215,14 @@ export async function handleDegeneralMenu(
 
             break;
         }
+        case DEGENERAL_MENU_IDS.ignoreRoles:
+            if (values.includes(guildId)) {
+                notes.push("⚠️ @everyone can't be ignored: that would block everyone.");
+            } else {
+                await store.update(guildId, { ignoredRoles: values.slice(0, MAX_PICKED_ROLES) });
+            }
+
+            break;
         case DEGENERAL_MENU_IDS.ignore:
             await store.update(guildId, { ignored: picked });
             break;

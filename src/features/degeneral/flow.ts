@@ -58,6 +58,10 @@ export interface AgreeInteraction {
     editReply(options: EditOptions): Promise<unknown>;
 }
 
+export function hasAnyRole(member: RoleHolder, roleIds: readonly string[]): boolean {
+    return roleIds.some((roleId) => hasRole(member, roleId));
+}
+
 export function hasRole(member: RoleHolder, roleId: string): boolean {
     if (!member) return false;
 
@@ -97,13 +101,16 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
 const NOT_SET_UP = "Degeneral access isn't set up on this server yet.";
 const CLOSED = "Degeneral access is closed right now.";
 const ALREADY_IN = "You already have access to Degeneral.";
+const BLOCKED = "You can't get access to Degeneral.";
 
 /** The role to hand out, or what to tell the person instead. */
-function access(settings: DegeneralSettings | undefined): { roleId: string } | { problem: string } {
+function access(
+    settings: DegeneralSettings | undefined,
+): { roleId: string; ignoredRoles: readonly string[] } | { problem: string } {
     if (!settings?.roleId) return { problem: NOT_SET_UP };
     if (!settings.enabled) return { problem: CLOSED };
 
-    return { roleId: settings.roleId };
+    return { roleId: settings.roleId, ignoredRoles: settings.ignoredRoles };
 }
 
 /**
@@ -128,6 +135,14 @@ export async function enterDegeneral(
     if (hasRole(interaction.member, open.roleId)) {
         await interaction.reply({
             content: ALREADY_IN,
+            flags: MessageFlags.Ephemeral,
+        });
+        return;
+    }
+
+    if (hasAnyRole(interaction.member, open.ignoredRoles)) {
+        await interaction.reply({
+            content: BLOCKED,
             flags: MessageFlags.Ephemeral,
         });
         return;
@@ -174,6 +189,12 @@ export async function agreeToDegeneral(
     if (hasRole(interaction.member, roleId)) {
         await done(interaction, ALREADY_IN);
         await clearPrompt(interaction, janitor);
+        return;
+    }
+
+    // Checked here too: they may have got the ignored role after opening the notice.
+    if (hasAnyRole(interaction.member, open.ignoredRoles)) {
+        await done(interaction, BLOCKED);
         return;
     }
 

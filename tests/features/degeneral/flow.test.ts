@@ -19,6 +19,7 @@ const ROLE = "role-1";
 const settings = (overrides: Partial<DegeneralSettings> = {}): DegeneralSettings => ({
     enabled: true,
     ignored: [],
+    ignoredRoles: [],
     ...overrides,
 });
 const store = { get: (guildId: string) => settings(guildId === "g1" ? { roleId: ROLE } : {}) };
@@ -417,6 +418,69 @@ describe("the prompt the asker answers", () => {
 
             assert.match(edits[0].content, /You now have access/);
             assert.deepEqual(released, [], "its timer stays, so it is still cleaned up");
+        });
+    });
+});
+
+describe("ignored roles", () => {
+    const blocking = { get: () => settings({ roleId: ROLE, ignoredRoles: ["bad"] }) };
+    const CANT = /can't get access/;
+
+    describe("enterDegeneral", () => {
+        it("refuses someone with an ignored role, without showing the notice", async () => {
+            const { interaction, replies, edits } = enterFake({ member: memberWith("bad") });
+
+            await enterDegeneral(interaction, blocking, async () => undefined);
+
+            assert.match(replies[0].content, CANT);
+            assert.equal(replies[0].flags, MessageFlags.Ephemeral);
+            assert.equal(replies[0].embeds, undefined);
+            assert.equal(edits.length, 0, "no agree button");
+        });
+
+        it("reads a member the API gave as plain role ids", async () => {
+            const { interaction, replies } = enterFake({ member: { roles: ["x", "bad"] } });
+
+            await enterDegeneral(interaction, blocking, async () => undefined);
+
+            assert.match(replies[0].content, CANT);
+        });
+
+        it("lets everyone else through to the notice", async () => {
+            const { interaction, replies, edits } = enterFake({ member: memberWith("unrelated") });
+
+            await enterDegeneral(interaction, blocking, async () => undefined);
+
+            assert.equal(json(replies[0].embeds[0]).description, DEGENERAL_CONFIG.notice);
+            assert.equal(edits.length, 1);
+        });
+
+        it("says they already have access when they have that role too", async () => {
+            const { interaction, replies } = enterFake({ member: memberWith(ROLE, "bad") });
+
+            await enterDegeneral(interaction, blocking, async () => undefined);
+
+            assert.match(replies[0].content, /already have access/);
+        });
+    });
+
+    describe("agreeToDegeneral", () => {
+        it("never grants the role, even from a notice opened before they got the ignored role", async () => {
+            const { interaction, granted, edits } = agreeFake({ member: memberWith("bad") });
+
+            await agreeToDegeneral(interaction, blocking, janitorFake().janitor);
+
+            assert.equal(granted.length, 0);
+            assert.match(edits[0].content, CANT);
+            assert.deepEqual(edits[0].components, [], "the agree button cannot be pressed again");
+        });
+
+        it("grants it to everyone else", async () => {
+            const { interaction, granted } = agreeFake({ member: memberWith("unrelated") });
+
+            await agreeToDegeneral(interaction, blocking, janitorFake().janitor);
+
+            assert.equal(granted.length, 1);
         });
     });
 });

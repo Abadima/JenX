@@ -15,6 +15,7 @@ const ROLE = "role-1";
 const settings = (overrides: Partial<DegeneralSettings> = {}): DegeneralSettings => ({
     enabled: true,
     ignored: [],
+    ignoredRoles: [],
     ...overrides,
 });
 const storeWith = (overrides: Partial<DegeneralSettings> = {}) => ({
@@ -386,5 +387,43 @@ describe("handleDegeneralMention", () => {
         } finally {
             Date.now = realNow;
         }
+    });
+
+    describe("ignored roles", () => {
+        const blocking = storeWith({ ignoredRoles: ["bad"] });
+
+        it("does not prompt someone with an ignored role", async () => {
+            const { message, replies } = fakeMessage({ roles: ["bad"] });
+
+            assert.equal(await handleDegeneralMention(message, blocking, cooldowns()), false);
+            assert.equal(replies.length, 0);
+        });
+
+        it("remembers them like a role-holder, so they are looked up once", async () => {
+            const shared = cooldowns();
+            const member = fakeMessage({ roles: ["bad"] });
+
+            for (let ask = 0; ask < 4; ask++) {
+                await handleDegeneralMention(member.message, blocking, shared);
+            }
+
+            assert.deepEqual(member.fetched, ["u1"]);
+        });
+
+        it("does not spend the channel's cooldown on them", async () => {
+            const shared = cooldowns();
+            const newcomer = fakeMessage({ author: { id: "u2" } });
+
+            await handleDegeneralMention(fakeMessage({ roles: ["bad"] }).message, blocking, shared);
+
+            assert.equal(await handleDegeneralMention(newcomer.message, blocking, shared), true);
+        });
+
+        it("still prompts someone whose roles are not ignored", async () => {
+            const { message, replies } = fakeMessage({ roles: ["unrelated"] });
+
+            assert.equal(await handleDegeneralMention(message, blocking, cooldowns()), true);
+            assert.equal(replies.length, 1);
+        });
     });
 });

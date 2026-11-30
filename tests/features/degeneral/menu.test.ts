@@ -41,6 +41,7 @@ const textOf = (message: MenuMessage) =>
 const settings = (overrides: Partial<DegeneralSettings> = {}): DegeneralSettings => ({
     enabled: true,
     ignored: [],
+    ignoredRoles: [],
     ...overrides,
 });
 
@@ -69,7 +70,7 @@ describe("renderDegeneralMenu", () => {
         assert.equal(new Set(ids).size, ids.length);
 
         for (const id of ids) {
-            assert.match(id, /^settings:degeneral:[a-z]+$/);
+            assert.match(id, /^settings:degeneral:[a-z-]+$/);
             assert.ok(id.length <= 100);
         }
 
@@ -149,6 +150,7 @@ describe("renderDegeneralMenu", () => {
             "## ✅ Degeneral",
             "**Role**",
             "**Ignored channels** (up to 5).",
+            "**Ignored roles** (up to 5).",
             "**Panel**",
         ]);
     });
@@ -260,6 +262,7 @@ function memoryStore(initial: DegeneralSettings = settings()) {
                       : {}),
                 enabled: changes.enabled ?? current.enabled,
                 ignored: changes.ignored ?? current.ignored,
+                ignoredRoles: changes.ignoredRoles ?? current.ignoredRoles,
             };
 
             return current;
@@ -420,5 +423,77 @@ describe("openDegeneralMenu", () => {
 
         assert.deepEqual(control(message, IDS.role).default_values, [{ id: ROLE, type: "role" }]);
         assert.match(textOf(message), /Manage Roles/);
+    });
+});
+
+describe("ignored roles in the menu", () => {
+    it("is a role select of up to five that can be emptied", () => {
+        const select = control(renderDegeneralMenu(settings({ roleId: ROLE })), IDS.ignoreRoles);
+
+        assert.equal(select.type, 6);
+        assert.equal(select.min_values, 0);
+        assert.equal(select.max_values, 5);
+        assert.equal(select.default_values, undefined);
+    });
+
+    it("shows the saved roles as the selection", () => {
+        const message = renderDegeneralMenu(
+            settings({ roleId: ROLE, ignoredRoles: ["bad1", "bad2"] }),
+        );
+
+        assert.deepEqual(control(message, IDS.ignoreRoles).default_values, [
+            { id: "bad1", type: "role" },
+            { id: "bad2", type: "role" },
+        ]);
+    });
+
+    it("still draws a menu Discord accepts when an older list is longer than five", () => {
+        const ignoredRoles = ["r1", "r2", "r3", "r4", "r5", "r6", "r7"];
+        const message = renderDegeneralMenu(settings({ roleId: ROLE, ignoredRoles }));
+        const select = control(message, IDS.ignoreRoles);
+
+        assert.equal(select.default_values.length, 5);
+        assert.match(textOf(message), /7 roles saved; only the first 5 are shown/);
+    });
+
+    it("saves the picked roles, and clears them when none are picked", async () => {
+        const store = memoryStore(settings({ roleId: ROLE }));
+        const { guild } = fakeGuild();
+
+        await handleDegeneralMenu(
+            fakeClick(IDS.ignoreRoles, ["bad1", "bad2"], guild).interaction,
+            store,
+        );
+        assert.deepEqual(store.get().ignoredRoles, ["bad1", "bad2"]);
+        assert.equal(store.get().roleId, ROLE, "the Degeneral role is untouched");
+
+        await handleDegeneralMenu(fakeClick(IDS.ignoreRoles, [], guild).interaction, store);
+        assert.deepEqual(store.get().ignoredRoles, []);
+    });
+
+    it("never stores more than five, whatever it is sent", async () => {
+        const store = memoryStore();
+
+        await handleDegeneralMenu(
+            fakeClick(IDS.ignoreRoles, ["a", "b", "c", "d", "e", "f", "g"], fakeGuild().guild)
+                .interaction,
+            store,
+        );
+
+        assert.deepEqual(store.get().ignoredRoles, ["a", "b", "c", "d", "e"]);
+    });
+
+    it("refuses @everyone, which would block everybody, and says so", async () => {
+        const store = memoryStore(settings({ roleId: ROLE, ignoredRoles: ["bad1"] }));
+        const { interaction, messages } = fakeClick(
+            IDS.ignoreRoles,
+            ["g1", "bad2"],
+            fakeGuild().guild,
+        );
+
+        await handleDegeneralMenu(interaction, store);
+
+        assert.deepEqual(store.get().ignoredRoles, ["bad1"], "nothing was saved");
+        assert.match(textOf(messages[0]!), /@everyone can't be ignored/);
     });
 });

@@ -18,18 +18,24 @@ export const MENU_PREFIX = "settings:";
  */
 export const MAX_PICKED_CHANNELS = 5;
 
+/** Same reasoning for roles. */
+export const MAX_PICKED_ROLES = 5;
+
 /**
  * A line for the menu when a saved list is longer than the limit (it was saved
  * when more were allowed). Discord rejects a select whose pre-selected values
  * exceed its maximum, so the menu shows only the first few; it says so rather
  * than hiding the rest, and anything else keeps working until the list is edited.
  */
-export const overLimitNote = (count: number): string[] =>
-    count > MAX_PICKED_CHANNELS
+export const overLimitNote = (count: number, noun: "channels" | "roles" = "channels"): string[] => {
+    const limit = noun === "roles" ? MAX_PICKED_ROLES : MAX_PICKED_CHANNELS;
+
+    return count > limit
         ? [
-              `⚠️ ${count} channels saved; only the first ${MAX_PICKED_CHANNELS} are shown. Picking replaces them all.`,
+              `⚠️ ${count} ${noun} saved; only the first ${limit} are shown. Picking replaces them all.`,
           ]
         : [];
+};
 
 export const menuId = (area: string, action: string): string => `${MENU_PREFIX}${area}:${action}`;
 

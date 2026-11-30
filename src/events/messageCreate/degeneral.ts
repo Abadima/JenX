@@ -1,7 +1,7 @@
 import type { ActionRowBuilder, ButtonBuilder } from "discord.js";
 
 import { DEGENERAL_CONFIG } from "../../features/degeneral/config.js";
-import { enterRow, hasRole, type RoleHolder } from "../../features/degeneral/flow.js";
+import { enterRow, hasAnyRole, hasRole, type RoleHolder } from "../../features/degeneral/flow.js";
 import { matchDegeneralRequest } from "../../features/degeneral/request.js";
 import {
     degeneralStore,
@@ -103,9 +103,9 @@ export async function handleDegeneralMention(
         // The member cache is off on purpose, so ask Discord who this is.
         const member = await message.guild.members.fetch(message.author.id);
 
-        if (hasRole(member, roleId)) {
-            // Nobody was prompted, so the channel stays free; the person is
-            // remembered so they are not looked up again for the window.
+        if (hasRole(member, roleId) || hasAnyRole(member, settings.ignoredRoles)) {
+            // Already in, or never to be let in: nobody was prompted, so the channel
+            // stays free; the person is remembered so they are not looked up again.
             cooldowns.channels.release(message.channelId);
             cooldowns.users.confirm(message.author.id, Date.now());
 
