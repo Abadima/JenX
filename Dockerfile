@@ -14,6 +14,7 @@ RUN bun install --production
 FROM oven/bun:1.4.5
 ENV NODE_ENV=production
 WORKDIR /app
+RUN mkdir data && chown bun:bun data
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY package.json ./

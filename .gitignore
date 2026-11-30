@@ -18,6 +18,9 @@ bun-debug.log*
 # ─── private
 .env
 
+# ─── runtime data
+data/
+
 # ─── build
 build/
 .test-build/
