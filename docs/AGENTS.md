@@ -1,54 +1,43 @@
-# JenX - AI Agent Guide
+# JenX - Rules
 
-Discord bot: TypeScript (strict, ESM), discord.js v14, filesystem loader for commands and events. Bun installs dependencies and runs tests; the bot runs as compiled JavaScript on Bun. Where this file and the code disagree, the code wins.
+How to work here, not what exists. Don't edit this file when features change: the code and `docs/` describe what exists.
 
-## The bot runs `build/`, not `src/`
+## Working
 
-`bun start` runs `build/bot.js` and does not build; the loader scans the compiled `build/commands` and `build/events`. After any change under `src/`, run `bun run build` and restart the bot.
+- **Keep it simple.** Smallest change that solves the problem. Reuse what exists before adding anything. No speculative options, layers or features.
+- **Short and sweet.** Comments say *why*, in a line. Docs, UI text, PR descriptions and replies too: say it once, no filler. A settings menu is a title and its controls, not paragraphs.
+- **Tests first.** Write the test before the code, and test behaviour (what goes in, what comes out or happens), not how the code is laid out. A bug fix starts with a test that fails.
+- **Prove it.** Tests, `tsc` and `oxlint` pass before it's done. Say what you didn't verify.
+- **Docs.** When behaviour changes, update the matching file in `docs/` in a line or two.
 
-## Entry points
+## Performance and reliability
 
-- `src/bot.ts` - logs in with `DISCORD_TOKEN` (required). Intents: `Guilds`, `GuildMessages`, `MessageContent` (privileged; enable it in the Developer Portal).
-- `src/kernel/register.ts` - at `clientReady` loads every command and event and replaces the bot's global slash commands. A load failure exits with code 1.
+Always maintained.
 
-## Layout
+- Memory is budgeted: target 50 MB, hard cap 75 MB. Bound and prune every in-memory structure. Never cache messages, users or members (`src/kernel/cache.ts`).
+- Hot paths (`messageCreate`) do the cheapest check first and no I/O unless a message qualifies.
+- A handler may throw (the kernel logs it) but must not leave half-done state: release reservations on failure, write files atomically.
+- Shutdown stays clean: long work is tracked so it can drain, and no timer keeps the process alive.
+- Measure, don't guess, when touching memory or latency.
 
-- `src/kernel/` - loader, registry, types. Do not add manual registration.
-- `src/commands/{category}/{command}/` - `index.ts` exports `command` (`name`, `description`, `types`); `{type}.ts` exports `data` and `execute`. Only slash commands are dispatched; a `userContext` or `messageContext` command would register and never run.
-- `src/events/{eventName}/` - every `.js` file must export `execute`; the name is the `name` export, else the folder (for `index`), else the file name. A helper that is not a listener exports `event = false`.
-- `src/features/message-assistant/` - the AnimeX link assistant; reference in `docs/reference/message-assistant.md`.
-- `scripts/typo-guard.ts` - regenerates the typo guard list (run with `bun`, not compiled).
-- `tests/` - matcher tests and fixtures.
-- `src/components/`, `src/services/**` and `src/events/clientReady/` are empty untracked directories; there are no AnimeX or Jena clients.
+## Security and data
 
-## Link assistant rules
+- Secrets (`DISCORD_TOKEN`, `.env`) never go in code, tests, logs, commits or PRs. Tests and fixtures use fake IDs.
+- Persist only what's needed: IDs and settings as JSON under `DATA_DIR`, never message content or personal data. `data/` is never committed. A malformed data file stops startup instead of being overwritten.
+- Least privilege. Check what the bot can do before doing it, validate everything from an interaction (ids, roles, channels), and never put user text in a regex, a path or a mention (use `allowedMentions`).
+- No unsolicited DMs.
 
-- Keyword/regex only: no AI, ML, external calls or new dependencies.
-- Everything it reacts to (vocabulary, frames, weights, threshold, limits, cooldown, embed copy) lives in `config.ts`; never hardcode it in `matcher.ts` or the handler.
-- Frames are written for canonical text (apostrophes removed, so `i'd` is `id`) and never use the `g` flag.
-- Confidence is a heuristic, not a probability; the footer reads `{confidence}% Confidence | {ms}ms`. The threshold gets moved, so tests use the config values, not literals.
-- Section words (`home`, `schedule`, ...) are never topic evidence on their own.
-- After changing `typos.targets` or the frame vocabulary, regenerate `TYPO_GUARD` (command in `scripts/typo-guard.ts`).
-- For a reported miss or false positive, add the message to `tests/fixtures/animex-links.ts`, watch it fail, then fix the rule, not the phrase.
+## Git
 
-## Commands
+- The owner (Abadima) decides how they commit and push.
+- Everyone else, AI agents included: branch, open a PR, and wait for the owner's approval. Never push to `main`, force-push, or merge your own PR.
+- Agents commit or push only when asked.
+- Small, focused commits with a clear message. No secrets, no `data/`.
 
-```bash
-bun install
-bun run build         # bun build.js: delete build/, tsc, then oxlint --fix
-bun run build:watch   # tsc --watch + oxlint --fix
-bun start             # bun . (does not build)
-bun test tests        # the test suite
-```
+## Basics
 
-`oxlint --fix` can rewrite source files; check `git diff` after building.
-
-**Broken:** `typecheck`, `test`, `test:bun` and `test:node` run `tsc --project tsconfig.test.json`, which does not exist, so CI's test step fails. Use `bun test tests` meanwhile.
-
-## Tooling
-
-- 4-space indent, double quotes, semicolons, relative imports end in `.js`.
-- `tsconfig.json` is strict and includes only `src/`, so tests and scripts are not type-checked.
-- Tests import `node:test` and `node:assert/strict`, never `bun:test`. Only the matcher is tested.
-- `oxlint` has no config; `oxfmt` is installed but unused, so do not mass-format. Lockfiles are gitignored.
-- `JENA_API_KEY` is in `.env.example` but nothing reads it.
+- TypeScript (strict, ESM), discord.js v14, Bun. 4-space indent, double quotes, semicolons, relative imports end in `.js`.
+- The bot runs `build/`, not `src/`: `bun run build`, then restart. Commands and events are discovered from the filesystem; never register them by hand.
+- `bun test tests` runs the suite with `node:test` and `node:assert/strict` (never `bun:test`).
+- `bun run lint` auto-fixes with oxlint and oxfmt (`.oxfmtrc.json`). Run it before committing, then typecheck and test again: autofixes can change code. `bun run build` also runs `oxlint --fix`.
+- Runtime dependencies stay minimal; adding one needs a reason.
