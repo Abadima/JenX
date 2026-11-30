@@ -1,41 +1,50 @@
-# Modules Reference
+# Modules
 
-## Kernel
-
-| File | Purpose |
-| --- | --- |
-| `src/kernel/load.ts` | `loadCommands()`, `loadEvents()`; enforces the file contracts and the `event = false` rule |
-| `src/kernel/loadFiles.ts` | `readEntries()` - one directory read returning `{ directories, files }` |
-| `src/kernel/register.ts` | Registers listeners and application commands; the single listener error boundary |
-| `src/kernel/registry.ts` | `setCommands()`, `getCommand()` in-memory map |
-| `src/kernel/types.ts` | `CommandInteractions` (type -> interaction map), `CommandDefinition`, `CommandEntry`, `LoadedCommand`, `LoadedEvent` |
-
-`src/bot.ts` loads `.env`, creates the client (intents `Guilds`, `GuildMessages`, `MessageContent`), and exits non-zero if registration fails.
-
-## Events
-
-### `src/events/interactionCreate/commands.ts`
-
-`name = "interactionCreate"`, `once = false`. Takes a generic `Interaction`, ignores non-command interactions, looks the command up with `getCommand()`, replies ephemerally when unknown, otherwise runs `command.chatInput.execute()`.
-
-### `src/events/messageCreate/index.ts`
-
-`name = "messageCreate"`, `once = false`. Orchestration only: drops bot and webhook messages, then calls `handleAnimeXLinks()`. Empty/irrelevant text is rejected by the matcher, and errors are logged by the kernel wrapper.
-
-### `src/events/messageCreate/animexlinks.ts`
-
-`event = false` helper (not a listener). Takes a `LinkRequestMessage` (content, channelId, author, reply), claims the channel cooldown, builds the embed from config, replies, then confirms the cooldown (releases it if the reply throws). Behaviour: `message-assistant.md`.
-
-## Feature: `src/features/message-assistant/`
+## Kernel (`src/kernel/`)
 
 | File | Purpose |
 | --- | --- |
-| `config.ts` | Matching, section and embed configuration (`ANIMEX_LINKS_CONFIG`, `SECTION_KEYS`) |
-| `matcher.ts` | `normalize()`, `matchAnimeXLinks()`; deterministic scorer over canonical text |
-| `cooldown.ts` | `ChannelCooldown`: per-channel expiry map with in-flight reservations, pruning and release |
+| `lifecycle.ts` | `Lifecycle`: on SIGINT/SIGTERM or a crash, stops new handlers, drains running ones (5s), closes Discord (3s), exits; a second signal forces the exit |
+| `cache.ts` | `leanCache()`: caches no messages, users or members except the bot's own |
+| `load.ts`, `loadFiles.ts` | Discover commands and events; enforce the file contracts and `event = false` |
+| `register.ts` | Registers listeners and commands; the single listener error boundary; tracks handlers for `Lifecycle` |
+| `registry.ts`, `types.ts` | In-memory command map; shared types |
 
-Test fixtures (positive/negative/ambiguous examples) live in `tests/fixtures/animex-links.ts`; nothing imports them at runtime.
+`src/bot.ts`: loads `.env` outside production, builds the client, starts the heartbeat, registers `Lifecycle`, logs in. Login or registration failure exits 1.
 
-## Services
+## Events (`src/events/`)
 
-`src/services/animex/client.ts`, `src/services/animex/user/favorites.ts`, `src/services/jena/client.ts` are empty placeholders.
+| File | Purpose |
+| --- | --- |
+| `interactionCreate/commands.ts` | Dispatches slash commands; ephemeral reply when unknown |
+| `interactionCreate/degeneral.ts` | Buttons `degeneral:enter` and `degeneral:agree` |
+| `interactionCreate/settings.ts` | Buttons and selects with ids `settings:*`, routed by area |
+| `messageCreate/index.ts` | In order: auto-delete (stops there if it deleted), skip bots and webhooks, AnimeX links, Degeneral prompt. One reply per message. |
+
+Helpers in `messageCreate/` export `event = false` and are called from `index.ts`:
+
+- `autodelete.ts`: deletes every message in an auto-delete channel, whoever sent it. Skips DMs and the bot's own. Already deleted (`10008`) counts as handled; other failures throw with the channel id.
+- `animexlinks.ts`: claims the channel cooldown, replies with the embed, confirms the cooldown (releases it if the reply throws).
+- `degeneral.ts`: replies with the Enter button when a guild message *asks* for Degeneral (a casual mention doesn't count), Degeneral is on, the channel (or a thread's parent) isn't ignored, and the author lacks the role. Cheapest check first; roles are fetched because the member cache is off. One prompt per channel per minute and per person per hour; someone found to have the role is remembered for the hour without spending the channel's cooldown.
+
+## Features (`src/features/`)
+
+| Path | Purpose |
+| --- | --- |
+| `message-assistant/config.ts` | `ANIMEX_LINKS_CONFIG`: vocabulary, frames, weights, sections, embed copy |
+| `message-assistant/engine.ts` | `createMatcher(config)`: the topic-independent matcher |
+| `message-assistant/grammar.ts` | Request grammar shared by every topic: lead-ins, politeness, clause breakers, typo shorthand and guard list |
+| `message-assistant/matcher.ts` | The AnimeX instance: `matchAnimeXLinks()`, `repairOptions()`, `normalize()` |
+| `message-assistant/typo.ts` | What counts as a finger slip (keyboard layout) |
+| `message-assistant/cooldown.ts` | `ChannelCooldown`: expiry map with in-flight reservations, pruning and release |
+| `auto-delete/store.ts` | `AutoDeleteStore` (`has`, `list`, `set` replaces the whole set): `<DATA_DIR>/auto-delete.json`, `{ "<guildId>": ["<channelId>"] }` |
+| `auto-delete/menu.ts` | The `/settings auto-delete` menu |
+| `degeneral/config.ts` | `DEGENERAL_CONFIG` (notice, 5s read delay, labels, cooldowns) and `DEGENERAL_IDS` |
+| `degeneral/request.ts` | `matchDegeneralRequest()`: the matcher engine configured for Degeneral. The name must be the *goal* of the ask (`AFTER` lists what may follow it), so "degeneral memes" stays silent. |
+| `degeneral/store.ts` | `DegeneralStore`: `<DATA_DIR>/degeneral.json`, `{ "<guildId>": { "roleId", "enabled": false, "ignored": [...] } }`, defaults omitted. `get()` never returns undefined; `update()` changes some settings. |
+| `degeneral/menu.ts` | The `/settings degeneral` menu |
+| `degeneral/flow.ts` | `enterDegeneral()` (notice, then the agree button after the delay), `agreeToDegeneral()` (grants the role via `guild.members.addRole`) |
+| `settings/menu.ts` | Shared menu pieces: the `settings:<area>:<action>` ids, `menuMessage()`, `ephemeral()`, the 5-channel limit |
+| `health/heartbeat.ts` | Writes `<tmpdir>/jenx-healthy` every 15s while connected and returns a stop function; the Dockerfile `HEALTHCHECK` passes while it's under a minute old |
+
+Stores serialize writes and write to disk before updating memory; a malformed file stops startup instead of being overwritten. The Degeneral notice is the server's own wording, pinned by `tests/features/degeneral/config.test.ts`.

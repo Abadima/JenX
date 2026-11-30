@@ -1,41 +1,39 @@
-# Runtime: Loading and Registration
+# Runtime
 
-`src/kernel/load.ts` reads the compiled tree next to itself (`build/`), so the bot must run from build output.
+`kernel/load.ts` scans the compiled `build/` next to it, so the bot must run from build output.
 
 ## Commands
 
-1. Scan `src/commands/{category}/{command}/` (one directory read per level, `readEntries`).
-2. `index.js` must export `command` with `name`, `types` and optional `description`. There is no folder-name fallback and no default export.
-3. For each entry in `types`, load `<type>.js`, which must export `data` and `execute`. `CommandInteractions` in `src/kernel/types.ts` maps each type to its interaction type; adding a type there is the only place to touch.
-4. `category` is filled in from the folder; the result goes into the registry.
+`src/commands/{category}/{command}/`:
+
+- `index.js` exports `command` (`name`, `types`, optional `description`). No folder-name fallback, no default export.
+- Each entry in `types` loads `<type>.js`, which exports `data` and `execute`. `CommandInteractions` in `kernel/types.ts` maps types to interactions; a new type goes there.
+- `category` comes from the folder.
+
+Only `chatInput` is dispatched. A `userContext` or `messageContext` command would register and never run.
 
 ## Events
 
 Every file under `src/events/` is imported:
 
-- `execute` - required for a listener; there is no default export.
-- `name` - optional. Defaults to the filename, except `index.js`, which is named after its folder (`messageCreate/index.js` -> `messageCreate`).
-- `once` - optional, defaults to `false`.
-- `event = false` - helper module; skipped and never registered.
+- `execute`: required for a listener. No default export.
+- `name`: optional. The filename, or the folder for `index.js` (`messageCreate/index.js` is `messageCreate`).
+- `once`: optional, default `false`.
+- `event = false`: a helper. Never registered.
 
-## Event folder convention
-
-One file per responsibility, following `src/events/interactionCreate/commands.ts`:
-
-```
-src/events/messageCreate/
-├── index.ts        # listener: filters and dispatch (registered)
-└── animexlinks.ts  # helper: link assistant (event = false)
-```
-
-Add a responsibility by creating `src/events/messageCreate/<name>.ts` exporting `event = false` plus a handler, and calling it from `index.ts`.
+One file per responsibility. `index.ts` is the listener (filters, dispatch); add a helper `<name>.ts` with `event = false` and call it from there. A separate file that exports `name` becomes its own listener (the `interactionCreate` files).
 
 ## Registration
 
-`src/kernel/register.ts`
+`register.ts` fails fast if `client.application` is missing, loads commands and events in parallel (load errors are logged and thrown once, in `load.ts`), fills the registry, registers listeners and publishes commands. Its listener wrapper is the single error boundary: handlers may throw without their own try/catch, and it logs with Logena.
 
-1. Fails fast if `client.application` is missing, before any side effect.
-2. Loads commands and events in parallel; load failures are logged and thrown once, in `load.ts`.
-3. Populates the registry, registers listeners, publishes application commands.
+## Shutdown
 
-The listener wrapper in `register.ts` is the single error boundary: it logs with Logena, so event handlers may throw without killing the process and without their own try/catch.
+`lifecycle.ts`, wired in `bot.ts`. `register.ts` reports running handlers and ignores events once stopping. On SIGINT/SIGTERM or an uncaught exception or rejection:
+
+1. Stop starting handlers.
+2. Wait up to 5s for running ones.
+3. Stop the heartbeat and `client.destroy()` (closes the gateway with 1000, so the bot goes offline at once), up to 3s.
+4. Exit 0, or 1 after a crash, a failed close or a timeout.
+
+A second signal exits at once. The 8s total fits Docker's default 10s stop grace; raise the container's stop timeout before `drainMs`/`closeMs`.

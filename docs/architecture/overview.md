@@ -1,44 +1,26 @@
-# Architecture Overview
-
-## Structure
+# Architecture
 
 ```
 src/
-├── bot.ts                        # Client, intents, login
-├── kernel/                       # loader + registry
-│   ├── types.ts                  # LoadedCommand / LoadedEvent
-│   ├── load.ts                   # discovers commands and events
-│   ├── loadFiles.ts              # filesystem helpers
-│   ├── register.ts               # wires client listeners + application commands
-│   └── registry.ts               # in-memory command map
-├── commands/{category}/{command}/ # index.ts + chatInput.ts
-├── events/
-│   ├── interactionCreate/
-│   │   └── commands.ts           # slash-command dispatch
-│   └── messageCreate/
-│       ├── index.ts              # orchestration: filters + dispatch
-│       └── animexlinks.ts        # AnimeX link assistant (helper module)
-├── features/message-assistant/   # config.ts, matcher.ts
-└── services/                     # external API placeholders
+├── bot.ts       client, intents, login, shutdown wiring
+├── kernel/      loader, registry, lifecycle, cache
+├── commands/    {category}/{command}/: slash commands
+├── events/      listeners and helper modules
+├── features/    the logic and state behind commands and events
+└── services/    external API placeholders
 ```
 
-## Systems
+File by file: `reference/modules.md`.
 
-1. **Kernel** - scans `src/commands` and `src/events` and registers everything at `clientReady`; no manual registration.
-2. **Commands** - folder definition plus a per-type handler (`chatInput`, `userContext`, `messageContext`).
-3. **Events** - every file in `src/events/` is either a listener (`name`, `once`, `execute`) or a helper module (`event = false`) imported by a sibling `index.ts`.
-4. **Message assistant** - pure feature layer (config + deterministic matcher) consumed by `events/messageCreate/animexlinks.ts`, which owns cooldown and the Discord embed.
+- **Kernel** discovers commands and events and registers them at `clientReady`. Nothing is registered by hand.
+- **Commands** are a folder definition plus a per-type handler.
+- **Events** are listeners (`name`, `once`, `execute`) or helpers (`event = false`) called from a sibling `index.ts`.
+- **Features** hold matchers, stores and menus. Commands and events stay thin and call them.
 
-## Execution flow
+## Flow
 
 ```
-login -> clientReady -> register()
-  loadCommands() + loadEvents()
-  setCommands(registry)
-  client.on/once per event
-  application.commands.set()
-
-messageCreate -> index.ts filters bots/webhooks
-  -> animexlinks.ts -> matchAnimeXLinks() (rejects empty/irrelevant)
-  -> cooldown -> EmbedBuilder reply
+startup: login -> clientReady -> load commands + events -> register listeners -> publish commands
+message: messageCreate/index.ts -> auto-delete (stops if it deleted) -> skip bots/webhooks
+         -> AnimeX links -> Degeneral prompt
 ```

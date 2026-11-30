@@ -1,91 +1,29 @@
-# Commands Reference
+# Commands
 
-## Implemented Commands
+`src/commands/{category}/{command}/`: `index.ts` exports `command` (`name`, `description?`, `types`); `chatInput.ts` exports `data` (a `SlashCommandBuilder`) and `execute(interaction)`. Only slash commands are dispatched. Adding one: `guides/development.md`.
 
-### ping (utilities)
+| Command | Does |
+| --- | --- |
+| `/ping` (utilities) | Embed with gateway latency and response time (how long the first `reply()` took) |
+| `/h` (fun) | Replies "h" (placeholder) |
+| `/settings` (admin) | Opens a settings menu (below) |
 
-**Location:** `src/commands/utilities/ping/`
+## /settings
 
-**Definition:** `src/commands/utilities/ping/index.ts`
+Server-only; Administrator by default (a server can re-scope it under Integrations). Each subcommand opens a private Components V2 menu; picking saves and redraws it.
 
-```typescript
-export const command = {
-    name: "ping",
-    description: "Check JenX's latency.",
-    types: ["chatInput"]
-} as const;
-```
+| Subcommand | Menu |
+| --- | --- |
+| `degeneral` | Role select (clearing it turns Degeneral off), ignored channels (up to 5: nobody is asked there or in their threads), Close/Reopen access, and "Post the Enter button in…" (a channel select). Refuses `@everyone` and integration-managed roles; warns when the bot lacks Manage Roles or its top role isn't above the chosen one. |
+| `auto-delete` | One multi-select (up to 5 text or announcement channels): the selection is the config. Warns per channel missing View Channel or Manage Messages. |
 
-**Handler:** `src/commands/utilities/ping/chatInput.ts`
+Menus are stateless: a control's custom id is `settings:<area>:<action>`, the value is what was picked, and the menu is redrawn from the store. Add a setting with a control and a case, never by storing message ids. A Components V2 message can't go back to a classic one and has no `content` or embeds. Clicks are handled in `events/interactionCreate/settings.ts`, the menus in `features/<area>/menu.ts`.
 
-**Features:**
-- Measures Discord gateway latency via `interaction.client.ws.ping`
-- Measures response latency via `performance.now()`
-- Returns results in an EmbedBuilder with formatted values
+## Degeneral access flow
 
-### h (fun)
+1. Click **Enter Degeneral**: on a panel, or on the bot's reply to someone without the role who asks for it ("where did degeneral go").
+2. An ephemeral message shows the server's notice verbatim, with no button.
+3. After 5 seconds the green **I understand and agree** button appears.
+4. Clicking it grants the role. The role and the open/closed state are read at click time, so changes apply to notices already open.
 
-**Location:** `src/commands/fun/h/`
-
-**Definition:** `src/commands/fun/h/index.ts`
-
-```typescript
-export const command = {
-    name: "h",
-    description: "h",
-    types: ["chatInput"]
-} as const;
-```
-
-**Handler:** `src/commands/fun/h/chatInput.ts`
-
-**Features:**
-- Placeholder command
-- Simply replies "h" to interaction
-- No actual functionality yet
-
-## Command Structure
-
-### File Organization
-
-```
-src/commands/{category}/{command}/
-├── index.ts          # Command definition (name, description, types)
-├── chatInput.ts      # Slash command handler (data builder + execute)
-├── userContext.ts    # Optional: User context menu handler
-└── messageContext.ts # Optional: Message context menu handler
-```
-
-### Required Exports
-
-**index.ts:**
-```typescript
-export const command = {
-    name: string,
-    description?: string,
-    types: readonly ["chatInput" | "userContext" | "messageContext"]
-} as const;
-```
-
-**chatInput.ts:**
-```typescript
-export const data = new SlashCommandBuilder()
-    .setName(command.name)
-    .setDescription(command.description);
-
-export async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-    // Command logic
-}
-```
-
-## Categories
-
-### utilities
-- `ping` - Latency checker
-
-### fun
-- `h` - Placeholder command
-
-## Adding New Commands
-
-See `guides/development.md` for detailed instructions on adding new commands.
+No DMs. The role is granted only at step 4.

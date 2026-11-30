@@ -1,42 +1,38 @@
-# Configuration Guide
+# Configuration
 
-## Environment variables
+## Environment
 
-`.env` (copy from `.env.example`):
+`.env`, from `.env.example`:
 
-```env
-DISCORD_TOKEN=your_discord_bot_token
-JENA_API_KEY=          # optional, unused placeholder
-```
+- `DISCORD_TOKEN`: required.
+- `DATA_DIR`: optional, default `data/`. Holds `auto-delete.json` and `degeneral.json`. In Docker it's `/app/data`: mount a persistent volume there (Coolify: Persistent Storage) or settings reset on every deploy.
+- `JENA_API_KEY`: unused placeholder.
 
-- `DISCORD_TOKEN` - required bot token.
-- `JENA_API_KEY` - reserved for the future Jena integration; nothing reads it yet.
+## Intents
 
-## Gateway intents
+`Guilds`, `GuildMessages`, `MessageContent`. `MessageContent` is privileged: enable it under Bot > Privileged Gateway Intents, or `message.content` is empty and the message features stay silent. Nothing else is needed (buttons and menus are interactions).
 
-`src/bot.ts`:
+## Permissions
 
-```typescript
-intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-],
-```
+- `/settings`: Administrator by default, server-only.
+- Auto-delete: View Channel and Manage Messages in each channel.
+- Degeneral: Manage Roles, with the bot's top role above the Degeneral role. Posting the Enter button needs View Channel and Send Messages in that channel; replying to asks needs Send Messages.
 
-- `GuildMessages` - required to receive `messageCreate` at all.
-- `MessageContent` - privileged; enable **Message Content Intent** under Bot -> Privileged Gateway Intents in the Discord Developer Portal. Without it `message.content` is empty and the assistant stays silent.
+## Health check
 
-## Feature configuration
+The Dockerfile `HEALTHCHECK` passes while `/tmp/jenx-healthy` is under a minute old. The bot refreshes it every 15s, only while connected, so a dropped gateway or a blocked event loop turns the container unhealthy. Leave Coolify's own healthcheck off: it's HTTP, and the bot has no port.
 
-Runtime behaviour of the AnimeX link assistant is code configuration, not environment variables: see `src/features/message-assistant/config.ts` and `reference/message-assistant.md`.
+## Memory
 
-## Build and run
+Measured with the real client and every listener (Bun 1.4.5, REST stubbed, every author new, 75 MB cgroup limit). Watch **anonymous memory**, which is what a container dashboard graphs. The ~40 MB of the Bun binary in `RSS` is file-backed and reclaimable.
 
-```bash
-bun run build   # clean, tsc, oxlint --fix
-bun start       # runs build/bot.js
-bun run test    # typecheck + tests
-```
+| Load | Anonymous memory |
+| --- | --- |
+| Started and registered | ~30-34 MB |
+| ~100 messages/s sustained | steady 31-36 MB, peak ~42 MB |
+| 100,000 messages in seconds (worst case) | peak ~61 MB, back to ~39 MB |
 
-Dependencies are limited to `discord.js`, `dotenv` and `logena`; tests use the Bun test runner.
+- **Set a container memory limit.** Bun's JavaScriptCore reads the cgroup limit and collects harder near it. The same burst peaked at ~98 MB with no limit, because the heap is sized from the host's RAM.
+- **75 MB** is a safe hard limit. **50 MB** holds normally, but a burst can get the container OOM-killed (exit 137, no clean disconnect): a target, not a limit.
+- `discord.js` is ~21 MB of the startup figure, with no cheap way to trim it. `kernel/cache.ts` (no cached messages, users or members) is why memory doesn't grow.
+- Not measured: a live TLS connection to Discord, and your real server sizes.

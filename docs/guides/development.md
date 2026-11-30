@@ -1,8 +1,8 @@
-# Development Guide
+# Development
 
-## Adding a command
+## Add a command
 
-1. `src/commands/{category}/{command}/index.ts`:
+`src/commands/{category}/{command}/index.ts`:
 
 ```typescript
 export const command = {
@@ -12,11 +12,10 @@ export const command = {
 } as const;
 ```
 
-2. `src/commands/{category}/{command}/chatInput.ts`:
+`chatInput.ts`:
 
 ```typescript
-import { SlashCommandBuilder } from "discord.js";
-import type { ChatInputCommandInteraction } from "discord.js";
+import { SlashCommandBuilder, type ChatInputCommandInteraction } from "discord.js";
 
 import { command } from "./index.js";
 
@@ -24,58 +23,32 @@ export const data = new SlashCommandBuilder()
     .setName(command.name)
     .setDescription(command.description);
 
-export async function execute(
-    interaction: ChatInputCommandInteraction,
-): Promise<void> {
+export async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
     await interaction.reply("ok");
 }
 ```
 
-## Adding an event
+## Add an event
 
-1. `src/events/{eventName}/index.ts`:
+`src/events/{eventName}/index.ts` exports `name`, `once` and `execute`. To add behaviour to an existing event, add a helper (`export const event = false;` plus a handler) and call it from that event's `index.ts`, which stays thin: shared filters and dispatch only. Rules: `architecture/runtime.md`.
 
-```typescript
-import type { ClientEvents } from "discord.js";
+## Change the link assistant
 
-export const name = "ready" as keyof ClientEvents;
-export const once = true;
-
-export async function execute(...args: ClientEvents["ready"]): Promise<void> {
-    // ...
-}
-```
-
-Every file in `src/events/` is imported. Files that share an event name become independent listeners, so keep message handling in `messageCreate/index.ts` and add behaviour modules instead:
-
-```typescript
-// src/events/messageCreate/other-handler.ts
-export const event = false; // helper module, not a listener
-
-export async function handleOther(message: Message): Promise<void> {
-    // ...
-}
-```
-
-Then call it from `src/events/messageCreate/index.ts`. Keep the orchestrator thin: shared filters and dispatch only.
-
-## Changing the link assistant
-
-- Triggers, aliases, patterns, negative patterns, weights, threshold, sections and embed copy: `src/features/message-assistant/config.ts`.
-- Matching engine (generic, config-driven): `src/features/message-assistant/matcher.ts`.
-- Evaluation examples: `tests/fixtures/animex-links.ts` - add examples there, then run tests.
+`reference/message-assistant.md`.
 
 ## Tests
 
-Tests live in `tests/` as TypeScript and use `node:test` + `node:assert/strict`, which both Bun and Node execute. Never import `bun:test`; one suite must stay valid for both runtimes.
-
-`tsconfig.test.json` typechecks `src/` and `tests/` together and emits JavaScript to `.test-build/` (ignored) so `node --test` can run the same suite.
+In `tests/`, TypeScript, `node:test` and `node:assert/strict` (never `bun:test`).
 
 ## Verify
 
 ```bash
-bun run build     # tsc + oxlint --fix
-bun run typecheck # src + tests
-bun run test      # typecheck, then Bun and Node runners
-bun run test:node # genuine Node execution (node --test)
+bun run lint             # oxlint --fix, then oxfmt --write (src, tests, scripts, build.js)
+bun test tests           # the suite
+bunx --bun tsc --noEmit  # typecheck src (tests aren't type-checked)
+bun run build            # tsc + oxlint --fix; check git diff after
 ```
+
+`lint` prints warnings it can't fix without failing. Autofixes can change code (it once turned `value === NaN` into `isNaN(value)`), so typecheck and test after it.
+
+Known issue: the `typecheck` and `test*` scripts use `tsconfig.test.json`, which doesn't exist, so CI's test step fails.
