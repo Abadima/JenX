@@ -21,10 +21,11 @@ export const DEGENERAL_CONFIG = {
 
     /** At most one prompt per channel and per person in these windows. */
     channelCooldownMs: 30_000,
-    userCooldownMs: 60 * 60_000,
+    userCooldownMs: 15_000,
+    memberMemoryMs: 60 * 60_000,
 
     /** A prompt deletes itself after this long if nobody finishes the flow. */
-    promptLifetimeMs: 5 * 60_000,
+    promptLifetimeMs: 60_000,
 } as const;
 
 type Action = "enter" | "agree";

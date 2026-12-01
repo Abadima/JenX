@@ -26,7 +26,7 @@ Helpers in `messageCreate/` export `event = false` and are called from `index.ts
 
 - `autodelete.ts`: deletes every message in an auto-delete channel, whoever sent it. Skips DMs and the bot's own. Already deleted (`10008`) counts as handled; other failures throw with the channel id.
 - `animexlinks.ts`: claims the channel cooldown, replies with the embed, confirms the cooldown (releases it if the reply throws).
-- `degeneral.ts`: replies with the Enter button (kept in `pendingPrompts` for 5 minutes, deleted sooner when the asker agrees) when a guild message *asks* for Degeneral (a mention inside a sentence doesn't count; the name alone does), Degeneral is on, the channel (or a thread's parent) isn't ignored, and the author lacks the role and has none of the ignored roles. Cheapest check first; roles are fetched because the member cache is off. One prompt per channel per 30 seconds and per person per hour; someone found to have the role is remembered for the hour without spending the channel's cooldown.
+- `degeneral.ts`: replies with the Enter button (kept in `pendingPrompts` for a minute, deleted sooner when the asker agrees) when a guild message *asks* for Degeneral (a mention inside a sentence doesn't count; the name alone does), Degeneral is on, the channel (or a thread's parent) isn't ignored, and the author lacks the role and has none of the ignored roles. Cheapest check first; roles are fetched because the member cache is off. One prompt per channel per 30 seconds and per person per 15 seconds; someone found to have the role is remembered for an hour without spending the channel's cooldown.
 
 ## Features (`src/features/`)
 

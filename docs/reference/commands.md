@@ -21,7 +21,7 @@ Menus are stateless: a control's custom id is `settings:<area>:<action>`, the va
 
 ## Degeneral access flow
 
-1. Click **Enter Degeneral**: on a panel, or on the bot's reply to someone without the role who asks for it ("where is degen"). That reply deletes itself after 5 minutes, or once its asker has the role.
+1. Click **Enter Degeneral**: on a panel, or on the bot's reply to someone without the role who asks for it ("where is degen"). That reply deletes itself after a minute, or once its asker has the role.
 2. An ephemeral message shows the server's notice verbatim, with no button.
 3. After 5 seconds the green **I understand and agree** button appears.
 4. Clicking it grants the role. The role and the open/closed state are read at click time, so changes apply to notices already open.

@@ -34,17 +34,19 @@ export interface DegeneralMessage {
 
 /**
  * The cooldown class only keys on strings, so it serves people as well as
- * channels. `users` holds everyone already dealt with for the window: prompted,
- * or found to have the role (so nobody is looked up twice in an hour).
+ * channels. `users` holds who was just prompted; `members` holds who has the
+ * role (or an ignored one), so they are not looked up on every ask.
  */
 export interface DegeneralCooldowns {
     channels: ChannelCooldown;
     users: ChannelCooldown;
+    members: ChannelCooldown;
 }
 
 const defaultCooldowns: DegeneralCooldowns = {
     channels: new ChannelCooldown(DEGENERAL_CONFIG.channelCooldownMs),
     users: new ChannelCooldown(DEGENERAL_CONFIG.userCooldownMs),
+    members: new ChannelCooldown(DEGENERAL_CONFIG.memberMemoryMs),
 };
 
 function isIgnored(settings: DegeneralSettings, message: DegeneralMessage): boolean {
@@ -64,9 +66,9 @@ function isIgnored(settings: DegeneralSettings, message: DegeneralMessage): bool
  * It does as little as possible, cheapest check first: nothing happens while
  * Degeneral is off or has no role, in ignored channels, or for messages that
  * are not asks. Only then does it spend a lookup, and a person found to have
- * the role is remembered for the cooldown window, so a member asking in their
- * own channel costs one lookup an hour, not one per message. At most one
- * prompt per channel per 30 seconds and one per person per hour.
+ * the role is remembered for an hour, so a member asking in their own channel
+ * costs one lookup an hour, not one per message. At most one prompt per
+ * channel per 30 seconds and one per person per 15 seconds.
  *
  * Resolves `true` when it replied.
  */
@@ -86,17 +88,26 @@ export async function handleDegeneralMention(
     if (!matchDegeneralRequest(message.content).matched) return false;
 
     const now = Date.now();
+    const asker = message.author.id;
 
-    if (!cooldowns.channels.claim(message.channelId, now)) return false;
+    // A known member costs nothing: no reservation, no lookup.
+    if (!cooldowns.members.claim(asker, now)) return false;
 
-    if (!cooldowns.users.claim(message.author.id, now)) {
+    if (!cooldowns.channels.claim(message.channelId, now)) {
+        cooldowns.members.release(asker);
+        return false;
+    }
+
+    if (!cooldowns.users.claim(asker, now)) {
+        cooldowns.members.release(asker);
         cooldowns.channels.release(message.channelId);
         return false;
     }
 
     const release = (): void => {
+        cooldowns.members.release(asker);
         cooldowns.channels.release(message.channelId);
-        cooldowns.users.release(message.author.id);
+        cooldowns.users.release(asker);
     };
 
     try {
@@ -107,7 +118,8 @@ export async function handleDegeneralMention(
             // Already in, or never to be let in: nobody was prompted, so the channel
             // stays free; the person is remembered so they are not looked up again.
             cooldowns.channels.release(message.channelId);
-            cooldowns.users.confirm(message.author.id, Date.now());
+            cooldowns.users.release(asker);
+            cooldowns.members.confirm(asker, Date.now());
 
             return false;
         }
@@ -127,8 +139,9 @@ export async function handleDegeneralMention(
 
     const repliedAt = Date.now();
 
+    cooldowns.members.release(asker);
     cooldowns.channels.confirm(message.channelId, repliedAt);
-    cooldowns.users.confirm(message.author.id, repliedAt);
+    cooldowns.users.confirm(asker, repliedAt);
 
     return true;
 }

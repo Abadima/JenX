@@ -26,7 +26,21 @@ const store = storeWith();
 const cooldowns = (): DegeneralCooldowns => ({
     channels: new ChannelCooldown(DEGENERAL_CONFIG.channelCooldownMs),
     users: new ChannelCooldown(DEGENERAL_CONFIG.userCooldownMs),
+    members: new ChannelCooldown(DEGENERAL_CONFIG.memberMemoryMs),
 });
+
+/** Runs `body` with `Date.now` under the test's control. */
+async function withClock(body: (at: (ms: number) => void) => Promise<void>): Promise<void> {
+    const realNow = Date.now;
+
+    try {
+        await body((ms) => {
+            Date.now = () => 1_700_000_000_000 + ms;
+        });
+    } finally {
+        Date.now = realNow;
+    }
+}
 
 function fakeMessage(overrides: Partial<DegeneralMessage> & { roles?: string[] } = {}) {
     const { roles = [], ...rest } = overrides;
@@ -170,6 +184,37 @@ describe("handleDegeneralMention", () => {
         assert.equal(await handleDegeneralMention(again.message, store, shared), false);
     });
 
+    it("prompts the same person again after 15 seconds, not sooner", async () => {
+        await withClock(async (at) => {
+            const shared = cooldowns();
+            const ask = (channelId: string) => fakeMessage({ channelId }).message;
+
+            at(0);
+            assert.equal(await handleDegeneralMention(ask("c1"), store, shared), true);
+
+            at(14_999);
+            assert.equal(await handleDegeneralMention(ask("c2"), store, shared), false, "14.999s");
+
+            at(15_000);
+            assert.equal(await handleDegeneralMention(ask("c2"), store, shared), true, "15s");
+        });
+    });
+
+    it("keeps remembering a member who has the role long after the prompt cooldown", async () => {
+        await withClock(async (at) => {
+            const shared = cooldowns();
+            const member = fakeMessage({ roles: [ROLE] });
+
+            at(0);
+            await handleDegeneralMention(member.message, store, shared);
+
+            at(10 * 60_000);
+            await handleDegeneralMention(member.message, store, shared);
+
+            assert.deepEqual(member.fetched, ["u1"]);
+        });
+    });
+
     it("a person-cooldown refusal frees the channel again", async () => {
         const shared = cooldowns();
 
@@ -304,13 +349,13 @@ describe("handleDegeneralMention", () => {
             );
         });
 
-        it("registers it as a pending prompt that deletes itself after five minutes", async () => {
+        it("registers it as a pending prompt that deletes itself after a minute", async () => {
             const { message } = fakeMessage();
             const { kept, janitor } = janitorFake();
 
             await handleDegeneralMention(message, store, cooldowns(), janitor);
 
-            assert.deepEqual(kept, [{ id: "prompt-1", lifetimeMs: 5 * 60_000 }]);
+            assert.deepEqual(kept, [{ id: "prompt-1", lifetimeMs: 60_000 }]);
         });
 
         it("tracks nothing when nobody was prompted", async () => {
