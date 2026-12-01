@@ -90,7 +90,7 @@ const SOMEONE = "i|we|you|u|one|someone|anyone|ppl|people|yall";
 
 /** Words the frames spell out; the typo repair leaves them alone. */
 const FRAME_WORDS =
-    "is|are|was|were|s|did|does|do|has|have|happened|can|could|should|would|will|may|might|to|else|tf|the|fuck|hell|heck|i|im|we|you|u|one|someone|anyone|anybody|somebody|ppl|people|yall|ya|get|go|find|see|open|reach|visit|join|enter|unlock|be|in|into|back|how|what|whats|where|wheres|which|need|want|wanna|looking|look|searching|trying|for|know|got|give|gimme|add|let|invite|grant|put|hand|lost|lose|missing|cant|cannot|couldnt|dont|longer|no|gone|deleted|removed|disappeared|vanished|closed|hidden|locked|archived|entry|perms|permission|permissions|channel|chat|gc|vc|role|server|room|section|category|access|tryna|with|of|from|on|again|here|rn|now|asap|go|going|went|talk|speak|type|post|write|message|text|participate|hang|hangout|out|send|messages|allowed|able|supposed|permitted|why|take|possible|ok|okay|open|private|real|thing|available|restricted|up|invite|work|did|people|ppl|everyone|others|guys";
+    "is|are|was|were|s|did|does|do|has|have|happened|can|could|should|would|will|may|might|to|else|tf|the|fuck|hell|heck|i|im|we|you|u|one|someone|anyone|anybody|somebody|ppl|people|yall|ya|get|go|find|see|open|reach|visit|join|enter|unlock|be|in|into|back|how|what|whats|where|wheres|which|need|want|wanna|looking|look|searching|trying|for|know|got|give|gimme|add|let|invite|grant|put|hand|lost|lose|missing|cant|cannot|couldnt|dont|longer|no|gone|deleted|removed|disappeared|vanished|closed|hidden|locked|archived|entry|perms|permission|permissions|channel|chat|gc|vc|role|server|room|section|category|access|tryna|with|of|from|on|again|here|rn|now|asap|go|going|went|view|seem|seeing|not|nt|isnt|unable|show|showing|visible|appear|talk|speak|type|post|write|message|text|participate|hang|hangout|out|send|messages|allowed|able|supposed|permitted|why|take|possible|ok|okay|open|private|real|thing|available|restricted|up|invite|work|did|people|ppl|everyone|others|guys";
 
 const TYPO_TARGETS = words("what whats where wheres which give please access degeneral degen");
 
@@ -110,7 +110,7 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         penalty: 3,
         maxFixes: 2,
         targets: TYPO_TARGETS,
-        shorthand: TYPO_SHORTHAND,
+        shorthand: { ...TYPO_SHORTHAND, cnt: "cant" },
         // Real words a repair would rewrite, taken from the shared list: only
         // those that are a slip of one of this topic's own targets matter.
         guard: [
@@ -169,7 +169,7 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         ),
         // "i cant see degeneral", "i lost access to degeneral"
         new RegExp(
-            String.raw`^${LEAD}(?:(?:i|we|im)\s+)?(?:(?:cant|cannot|couldnt|dont|can not)\s+(?:see|find|access|get into|get in|get to|open|reach|join|enter|${TALK_IN})|lost|lose|missing|(?:no longer|dont)\s+have)\s+${TAIL}`,
+            String.raw`^${LEAD}(?:(?:i|we|im)\s+)?(?:(?:cant|cannot|couldnt|dont|do not|can not|not able to|unable to|(?:am|are)\s+(?:not able|unable) to)\s+(?:(?:be\s+)?able\s+to\s+|seem\s+to\s+)?(?:see|view|find|access|get into|get in|get to|open|reach|join|enter|${TALK_IN})|(?:am\s+)?not\s+seeing|lost|lose|missing|(?:have\s+)?no\s+(?:access|entry|perms|permissions?|role)\s+(?:to|for|in|into)|(?:no longer|dont)\s+have)\s+${TAIL}`,
         ),
         // "can i talk in degen", "am i allowed in degen", "can we join degeneral"
         new RegExp(
@@ -198,6 +198,10 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         // "how does degen work"
         new RegExp(
             String.raw`^${LEAD}how\s+(?:does|do)\s+(?:(?:${DETERMINER})\s+)?${NAMED}\s+work${TRAIL}`,
+        ),
+        // "degen isnt showing", "degeneral not showing up for me"
+        new RegExp(
+            String.raw`^${LEAD}(?:(?:${DETERMINER})\s+)?${NAMED}\s+(?:(?:is|was)\s+)?(?:not|nt|isnt|doesnt|does not|wont|dont)\s+(?:show(?:ing)?(?:\s+up)?|visible|appear(?:ing)?|there|available)(?:\s+for\s+(?:me|us))?${GONE_TRAIL}`,
         ),
         // "degeneral is gone", "the degeneral channel got deleted"; not "degeneral has gone insane".
         new RegExp(
@@ -240,8 +244,14 @@ const BARE_NAME = new RegExp(
     String.raw`^(?:(?:hey|hi|hello|yo|sup|pls|plz|please|sorry|excuse me)\s+)*(?:(?:${DETERMINER})\s+)?${NAMED}(?:\s+(?:pls|plz|please|thanks|thx|ty))*$`,
 );
 
+/** "can;'t", "can,t", "can t": a slip inside a contraction would otherwise end the clause. */
+const SPLIT_CONTRACTION =
+    /\b(can|don|doesn|didn|couldn|wouldn|isn|aren|wasn|won|haven|hasn)(?:[;:.,]+['’`]?|\s['’`]?|['’`])t\b/gi;
+
 /** Is this message someone asking how to get into Degeneral? */
-export function matchDegeneralRequest(text: string): MatchResult {
+export function matchDegeneralRequest(raw: string): MatchResult {
+    const text = raw.replace(SPLIT_CONTRACTION, "$1't");
+
     if (text.length <= 60 && BARE_NAME.test(normalize(text))) {
         return { matched: true, confidence: 100 };
     }

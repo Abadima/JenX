@@ -83,6 +83,20 @@ describe("what counts as an ask", () => {
         assert.equal(ask("lol that was funny and where did degeneral go"), true);
     });
 
+    it("ignores stray punctuation inside a contraction", () => {
+        for (const text of [
+            "can;'t see degen",
+            "can,t see degen",
+            "can.t see degen",
+            "can t see degen",
+            "i don;'t see degen",
+        ]) {
+            assert.equal(ask(text), true, text);
+        }
+
+        assert.equal(ask("i can;'t believe degen"), false);
+    });
+
     it("accepts every spelling of the name", () => {
         for (const name of [
             "degeneral",
