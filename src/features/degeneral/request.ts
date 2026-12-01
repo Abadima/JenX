@@ -1,4 +1,9 @@
-import { createMatcher, type MatcherConfig } from "../message-assistant/engine.js";
+import {
+    createMatcher,
+    normalize,
+    type MatchResult,
+    type MatcherConfig,
+} from "../message-assistant/engine.js";
 import {
     ADJECTIVE,
     CLAUSE_BREAKERS,
@@ -41,7 +46,7 @@ const NAMES = [
 const NAME = NAMES.join("|");
 
 /** Words that can follow the name: "degeneral channel", "degeneral role". */
-const CHANNEL_NOUN = "channel|chat|role|access|server|room|section|category";
+const CHANNEL_NOUN = "channel|chat|gc|vc|role|access|server|room|section|category";
 
 /** The name, with an optional noun after it: "degeneral", "degeneral channel". */
 const NAMED = String.raw`(?:${NAME})(?:\s+(?:${CHANNEL_NOUN}))?\b`;
@@ -72,15 +77,20 @@ const TAIL = `${FILL}${GATE}${CONNECT}${FILL}${DESTINATION}`;
 /** How a "x is gone" complaint may end. */
 const GONE_TRAIL = String.raw`(?:\s+(?:pls|plz|please|thanks|thx|ty|again|here|rn|now|asap|lol|lmao|wtf|tf|guys|chat|fam|bro|man|dude|help|anymore|today|tonight|yesterday|suddenly))*$`;
 
+/** "talk in degen": using the channel is asking to get into it. */
+const ACTIVITY =
+    "talk|chat|speak|type|post|write|message|text|participate|hang out|hangout|send messages|send a message";
+const TALK_IN = String.raw`(?:${ACTIVITY})\s+in`;
+
 const QUESTION_WORD = "what|whats|where|wheres|which";
 const SWEARING = String.raw`(?:\s+(?:tf|the fuck|the hell|the heck))?`;
 const GETTING_IN =
-    "get to|go to|get into|get in|get back into|get back in|get|join|enter|access|open|reach|visit|find|see|unlock|be in";
+    "get to|go to|go for|get into|get in|get back into|get back in|get|join|enter|access|open|reach|visit|find|see|unlock|be in|be allowed in|be able to see|(?:get to |be able to |be allowed to )?(?:talk|chat|speak|type|post|write|message|text|participate|hang out|hangout|send messages|send a message) in";
 const SOMEONE = "i|we|you|u|one|someone|anyone|ppl|people|yall";
 
 /** Words the frames spell out; the typo repair leaves them alone. */
 const FRAME_WORDS =
-    "is|are|was|were|s|did|does|do|has|have|happened|can|could|should|would|will|may|might|to|else|tf|the|fuck|hell|heck|i|im|we|you|u|one|someone|anyone|anybody|somebody|ppl|people|yall|ya|get|go|find|see|open|reach|visit|join|enter|unlock|be|in|into|back|how|what|whats|where|wheres|which|need|want|wanna|looking|look|searching|trying|for|know|got|give|gimme|add|let|invite|grant|put|hand|lost|lose|missing|cant|cannot|couldnt|dont|longer|no|gone|deleted|removed|disappeared|vanished|closed|hidden|locked|archived|entry|perms|permission|permissions|channel|chat|role|server|room|section|category|access|tryna|with|of|from|on|again|here|rn|now|asap|go|going|went";
+    "is|are|was|were|s|did|does|do|has|have|happened|can|could|should|would|will|may|might|to|else|tf|the|fuck|hell|heck|i|im|we|you|u|one|someone|anyone|anybody|somebody|ppl|people|yall|ya|get|go|find|see|open|reach|visit|join|enter|unlock|be|in|into|back|how|what|whats|where|wheres|which|need|want|wanna|looking|look|searching|trying|for|know|got|give|gimme|add|let|invite|grant|put|hand|lost|lose|missing|cant|cannot|couldnt|dont|longer|no|gone|deleted|removed|disappeared|vanished|closed|hidden|locked|archived|entry|perms|permission|permissions|channel|chat|gc|vc|role|server|room|section|category|access|tryna|with|of|from|on|again|here|rn|now|asap|go|going|went|talk|speak|type|post|write|message|text|participate|hang|hangout|out|send|messages|allowed|able|supposed|permitted|why|take|possible|ok|okay|open|private|real|thing|available|restricted|up|invite|work|did|people|ppl|everyone|others|guys";
 
 const TYPO_TARGETS = words("what whats where wheres which give please access degeneral degen");
 
@@ -143,7 +153,7 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         ),
         // "how do i get into degeneral"; not "how do i use degeneral" or "how do i get out of it".
         new RegExp(
-            String.raw`^${LEAD}how\s+(?:can|could|should|do|does|would|will|to)\s+(?:(?:i|we|you|u|one)\s+)?(?:${GETTING_IN})\s+${TAIL}`,
+            String.raw`^${LEAD}how\s+(?:can|could|should|do|does|did|would|will|to)\s+(?:(?:i|we|you|u|one|people|ppl|everyone|yall|others)(?:\s+guys)?\s+)?(?:${GETTING_IN})\s+${TAIL}`,
         ),
         // "give me degeneral", "add me to degeneral", "let me in degeneral"
         new RegExp(
@@ -159,7 +169,35 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         ),
         // "i cant see degeneral", "i lost access to degeneral"
         new RegExp(
-            String.raw`^${LEAD}(?:(?:i|we|im)\s+)?(?:(?:cant|cannot|couldnt|dont|can not)\s+(?:see|find|access|get into|get in|get to|open|reach|join|enter)|lost|lose|missing|(?:no longer|dont)\s+have)\s+${TAIL}`,
+            String.raw`^${LEAD}(?:(?:i|we|im)\s+)?(?:(?:cant|cannot|couldnt|dont|can not)\s+(?:see|find|access|get into|get in|get to|open|reach|join|enter|${TALK_IN})|lost|lose|missing|(?:no longer|dont)\s+have)\s+${TAIL}`,
+        ),
+        // "can i talk in degen", "am i allowed in degen", "can we join degeneral"
+        new RegExp(
+            String.raw`^${LEAD}(?:(?:can|could|may|might)\s+(?:i|we)\s+(?:be\s+able\s+to\s+)?(?:${GETTING_IN})\s+|(?:am|are)\s+(?:i|we)\s+(?:allowed|able|supposed|permitted)\s+(?:(?:to\s+)?(?:${GETTING_IN})\s+)?)${TAIL}`,
+        ),
+        // "why cant i talk in degen", "why dont i have access to degen", "why am i not in degeneral"
+        new RegExp(
+            String.raw`^${LEAD}why\s+(?:(?:cant|cannot|couldnt)\s+(?:i|we)\s+(?:${GETTING_IN})\s+|(?:dont|cant)\s+(?:i|we)\s+have\s+|(?:am|are)\s+(?:i|we)\s+(?:not|nt)\s+(?:(?:able\s+to\s+)?(?:${GETTING_IN})\s+)?)${TAIL}`,
+        ),
+        // "why is degeneral locked"
+        new RegExp(
+            String.raw`^${LEAD}why\s+(?:is|are|was)\s+(?:(?:${DETERMINER})\s+)?${NAMED}\s+(?:(?:so|still|now)\s+)?(?:locked|hidden|closed|private|gone|missing|archived|restricted|deleted|removed)${GONE_TRAIL}`,
+        ),
+        // "is there a degen channel", "is there a way to get into degen", "is it possible to get into degeneral"
+        new RegExp(
+            String.raw`^${LEAD}(?:is|are)\s+(?:there\s+(?:(?:a|an|any)\s+)?(?:way\s+to\s+(?:${GETTING_IN})\s+)?|it\s+(?:possible|allowed|ok|okay)\s+to\s+(?:${GETTING_IN})\s+)${TAIL}`,
+        ),
+        // "is degen open", "is degeneral still a thing"
+        new RegExp(
+            String.raw`^${LEAD}(?:is|are)\s+(?:(?:${DETERMINER})\s+)?${NAMED}\s+(?:still\s+)?(?:open|closed|locked|private|real|a\s+thing|a\s+channel|there|available|restricted|hidden|up|invite\s+only)${GONE_TRAIL}`,
+        ),
+        // "what do i need to do to get into degen", "what does it take to join degeneral"
+        new RegExp(
+            String.raw`^${LEAD}what\s+(?:(?:do|should|must|can)\s+(?:i|we)\s+(?:(?:need|have|got)\s+to\s+|gotta\s+)?do|does\s+it\s+take)\s+(?:to|in\s+order\s+to)\s+(?:${GETTING_IN})\s+${TAIL}`,
+        ),
+        // "how does degen work"
+        new RegExp(
+            String.raw`^${LEAD}how\s+(?:does|do)\s+(?:(?:${DETERMINER})\s+)?${NAMED}\s+work${TRAIL}`,
         ),
         // "degeneral is gone", "the degeneral channel got deleted"; not "degeneral has gone insane".
         new RegExp(
@@ -173,7 +211,7 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
         new RegExp(
             String.raw`^(?:(?:${POLITE})\s+)+(?:(?:${DETERMINER})\s+)?${DESTINATION}${TRAIL}`,
         ),
-        // "degeneral access", "degeneral role pls"; a bare "degeneral" is not a request.
+        // "degeneral access", "degeneral role pls".
         new RegExp(
             String.raw`^${LEAD}(?:(?:${DETERMINER})\s+)?(?:${NAME})\s+(?:access|role|invite|perms|permissions|entry)${TRAIL}`,
         ),
@@ -193,5 +231,20 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
 
 export const degeneralRequestMatcher = createMatcher(DEGENERAL_REQUEST_CONFIG);
 
+/**
+ * The name as the whole message ("degen", "degeneral?", "hey degen"): someone
+ * looking for it. A frame sees one clause, so this checks the whole message;
+ * "lol degen" and "wheres the party, degeneral?" are not it.
+ */
+const BARE_NAME = new RegExp(
+    String.raw`^(?:(?:hey|hi|hello|yo|sup|pls|plz|please|sorry|excuse me)\s+)*(?:(?:${DETERMINER})\s+)?${NAMED}(?:\s+(?:pls|plz|please|thanks|thx|ty))*$`,
+);
+
 /** Is this message someone asking how to get into Degeneral? */
-export const matchDegeneralRequest = degeneralRequestMatcher.match;
+export function matchDegeneralRequest(text: string): MatchResult {
+    if (text.length <= 60 && BARE_NAME.test(normalize(text))) {
+        return { matched: true, confidence: 100 };
+    }
+
+    return degeneralRequestMatcher.match(text);
+}

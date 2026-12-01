@@ -50,19 +50,25 @@ describe("configuration", () => {
 });
 
 describe("what counts as an ask", () => {
-    it("never treats the name alone as a request", () => {
+    it("treats the name as an ask only when it is the whole message", () => {
         for (const text of [
             "degeneral",
-            "degeneral!!",
+            "degen?",
+            "hey degen",
+            "degeneral channel?",
             "de general",
-            "degen general",
-            "degen",
-            "degen!!",
         ]) {
-            const result = matchDegeneralRequest(text);
+            assert.equal(ask(text), true, text);
+        }
 
-            assert.equal(result.matched, false, text);
-            assert.ok(result.confidence < threshold, text);
+        for (const text of [
+            "lol degen",
+            "wow degen",
+            "degen memes",
+            "what a degen",
+            "i love degeneral",
+        ]) {
+            assert.equal(ask(text), false, text);
         }
     });
 

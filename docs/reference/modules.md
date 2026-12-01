@@ -26,7 +26,7 @@ Helpers in `messageCreate/` export `event = false` and are called from `index.ts
 
 - `autodelete.ts`: deletes every message in an auto-delete channel, whoever sent it. Skips DMs and the bot's own. Already deleted (`10008`) counts as handled; other failures throw with the channel id.
 - `animexlinks.ts`: claims the channel cooldown, replies with the embed, confirms the cooldown (releases it if the reply throws).
-- `degeneral.ts`: replies with the Enter button (kept in `pendingPrompts` for 5 minutes, deleted sooner when the asker agrees) when a guild message *asks* for Degeneral (a casual mention doesn't count), Degeneral is on, the channel (or a thread's parent) isn't ignored, and the author lacks the role and has none of the ignored roles. Cheapest check first; roles are fetched because the member cache is off. One prompt per channel per 30 seconds and per person per hour; someone found to have the role is remembered for the hour without spending the channel's cooldown.
+- `degeneral.ts`: replies with the Enter button (kept in `pendingPrompts` for 5 minutes, deleted sooner when the asker agrees) when a guild message *asks* for Degeneral (a mention inside a sentence doesn't count; the name alone does), Degeneral is on, the channel (or a thread's parent) isn't ignored, and the author lacks the role and has none of the ignored roles. Cheapest check first; roles are fetched because the member cache is off. One prompt per channel per 30 seconds and per person per hour; someone found to have the role is remembered for the hour without spending the channel's cooldown.
 
 ## Features (`src/features/`)
 
@@ -41,7 +41,7 @@ Helpers in `messageCreate/` export `event = false` and are called from `index.ts
 | `auto-delete/store.ts` | `AutoDeleteStore` (`has`, `list`, `set` replaces the whole set): `<DATA_DIR>/auto-delete.json`, `{ "<guildId>": ["<channelId>"] }` |
 | `auto-delete/menu.ts` | The `/settings auto-delete` menu |
 | `degeneral/config.ts` | `DEGENERAL_CONFIG` (notice, 5s read delay, prompt lifetime, labels, cooldowns) and the button id helpers `degeneralId()` / `parseDegeneralId()` |
-| `degeneral/request.ts` | `matchDegeneralRequest()`: the matcher engine configured for Degeneral. The name must be the *goal* of the ask (`AFTER` lists what may follow it), so "degeneral memes" stays silent. |
+| `degeneral/request.ts` | `matchDegeneralRequest()`: the matcher engine configured for Degeneral. An ask is "where is / how do i get into / how do i talk in / can i join / why cant i see" it; the name must be the *goal* (`AFTER` lists what may follow it), so "degeneral memes" stays silent. The name as the *whole message* ("degen", "hey degeneral?") counts too; "lol degen" does not. |
 | `degeneral/store.ts` | `DegeneralStore`: `<DATA_DIR>/degeneral.json`, `{ "<guildId>": { "roleId", "enabled": false, "ignored": [...], "ignoredRoles": [...] } }`, defaults omitted. `get()` never returns undefined; `update()` changes some settings. |
 | `degeneral/menu.ts` | The `/settings degeneral` menu |
 | `degeneral/flow.ts` | `enterDegeneral()` (notice, then the agree button after the delay), `agreeToDegeneral()` (grants the role via `guild.members.addRole`) |
