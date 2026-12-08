@@ -159,7 +159,7 @@ describe("DegeneralStore", () => {
             const file = nextFile();
 
             await writeFile(file, content);
-            assert.throws(() => new DegeneralStore(file), undefined, content);
+            assert.throws(() => new DegeneralStore(file), Error, content);
             assert.equal(await readFile(file, "utf8"), content);
         }
     });
@@ -244,7 +244,7 @@ describe("DegeneralStore ignored roles", () => {
             const file = nextFile();
 
             await writeFile(file, content);
-            assert.throws(() => new DegeneralStore(file), undefined, content);
+            assert.throws(() => new DegeneralStore(file), Error, content);
             assert.equal(await readFile(file, "utf8"), content);
         }
     });

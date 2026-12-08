@@ -25,9 +25,9 @@
     "start:node": "node .",
     "start:bun": "bun .",
     "typecheck": "tsc --project tsconfig.test.json",
-    "test": "bun run typecheck && bun test tests && node --test .test-build/tests",
+    "test": "bun run typecheck && bun test tests && node --test \".test-build/tests/**/*.test.js\"",
     "test:bun": "bun run typecheck && bun test tests",
-    "test:node": "bun run typecheck && node --test .test-build/tests"
+    "test:node": "bun run typecheck && node --test \".test-build/tests/**/*.test.js\""
   },
   "dependencies": {
     "discord.js": "^14.28.1",
