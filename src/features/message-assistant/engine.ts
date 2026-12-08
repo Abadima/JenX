@@ -1,16 +1,8 @@
 import { isPlausibleTypo } from "./typo.js";
 
 /**
- * Deterministic request matcher, independent of what it is looking for.
- *
- * Confidence is a heuristic score out of 100, not a calibrated probability.
- * A request is one clause; typos are repaired in a second pass that only runs
- * when no frame matches the message as typed.
- *
- * Everything topic-specific (vocabulary, frames, weights, threshold) comes in
- * through a `MatcherConfig`, so one engine serves the AnimeX link assistant and
- * the Degeneral access prompt. `createMatcher` compiles a config once; the
- * result is stateless and safe to call for every message.
+ * Deterministic request matcher, independent of its topic: vocabulary, frames and weights come in through a `MatcherConfig`.
+ * A request is one clause; confidence is a heuristic out of 100; typos are repaired in a second pass only when no frame matches as typed.
  */
 
 /** What the engine reads from a topic's configuration. */

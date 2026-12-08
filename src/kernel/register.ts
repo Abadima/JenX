@@ -1,7 +1,7 @@
 import type { ApplicationCommandDataResolvable, Client, ClientEvents } from "discord.js";
 import type { LoadedCommand, LoadedEvent } from "./types.js";
-import type { Lifecycle } from "./lifecycle.js";
 import { loadCommands, loadEvents } from "./load.js";
+import type { Lifecycle } from "./lifecycle.js";
 import { setCommands } from "./registry.js";
 import { Logena } from "logena";
 
@@ -46,9 +46,8 @@ function commandData(commands: readonly LoadedCommand[]): ApplicationCommandData
 }
 
 /**
- * The single error boundary for listeners: handlers may throw and the process
- * keeps running. Running handlers are tracked so a shutdown can wait for them,
- * and no new one starts once it has begun.
+ * The single error boundary for listeners: handlers may throw and the process keeps running;
+ * running ones are tracked so a shutdown can wait for them, and none starts after it begins.
  */
 function registerEvent<K extends keyof ClientEvents>(
     client: Client,

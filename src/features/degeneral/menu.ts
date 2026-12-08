@@ -1,3 +1,7 @@
+import { degeneralStore, type DegeneralSettings, type DegeneralStore } from "./store.js";
+import { DEGENERAL_CONFIG } from "./config.js";
+import { enterRow } from "./flow.js";
+
 import {
     ActionRowBuilder,
     ButtonBuilder,
@@ -22,9 +26,6 @@ import {
     type MenuInteraction,
     type MenuMessage,
 } from "../settings/menu.js";
-import { DEGENERAL_CONFIG } from "./config.js";
-import { enterRow } from "./flow.js";
-import { degeneralStore, type DegeneralSettings, type DegeneralStore } from "./store.js";
 
 export const DEGENERAL_MENU_IDS = {
     role: menuId("degeneral", "role"),

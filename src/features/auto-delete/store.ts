@@ -1,15 +1,12 @@
-import { readFileSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 
 type ChannelsByGuild = Map<string, Set<string>>;
 
 /**
- * Per-guild set of channels whose messages are always deleted, persisted as
- * JSON (`{ "<guildId>": ["<channelId>", ...] }`).
- *
- * Mutations are serialized and written to disk before they become visible, so
- * a failed write leaves the in-memory state untouched.
+ * Per-guild channels whose messages are always deleted, as JSON (`{ "<guildId>": ["<channelId>"] }`).
+ * Writes are serialized and reach disk before memory, so a failed write changes nothing.
  */
 export class AutoDeleteStore {
     readonly #file: string;

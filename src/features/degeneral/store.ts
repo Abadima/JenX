@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 
 export interface DegeneralSettings {
     /** The role handed out; unset until an admin picks one. */
@@ -26,12 +26,8 @@ const DEFAULTS: DegeneralSettings = { enabled: true, ignored: [], ignoredRoles: 
 type SettingsByGuild = Map<string, DegeneralSettings>;
 
 /**
- * Each guild's Degeneral settings, persisted as JSON. Only what differs from
- * the defaults is written (`{ "<guildId>": { "roleId": "...", "enabled": false,
- * "ignored": ["..."], "ignoredRoles": ["..."] } }`), and a guild with nothing set has no entry.
- *
- * Same rules as the auto-delete store: mutations are serialized and written to
- * disk before they become visible, so a failed write changes nothing.
+ * Each guild's Degeneral settings as JSON, only what differs from the defaults (nothing set, no entry).
+ * Written like the auto-delete store: serialized, to disk before memory.
  */
 export class DegeneralStore {
     readonly #file: string;

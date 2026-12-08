@@ -43,17 +43,8 @@ async function deleteQuietly(message: Deletable): Promise<void> {
 }
 
 /**
- * Every short-lived message the bot posts that should not linger in a channel
- * (a "looking for X?" prompt, a questionnaire) is registered here with how
- * long it may stay. It is deleted when that time is up, sooner when its
- * feature is done with it (`release`, then deleting it itself), and all at
- * once at shutdown (`clear`), since a timer that dies with the process would
- * leave its message behind. Shutdown needs one call, however many features
- * keep prompts here.
- *
- * It holds only waiting prompts. Each leaves when its own timer fires, and a
- * hard cap bounds the rest. Timers are per prompt and `unref`'d, so nothing
- * wakes the process while the registry is idle (a periodic sweep would).
+ * Short-lived bot messages (a prompt) are registered here with how long they may stay: deleted when time is up, sooner via `release`,
+ * and all at once at shutdown (`clear`). Only waiting prompts are held, capped, with `unref`'d timers so an idle registry never wakes the process.
  */
 export class PendingPrompts {
     readonly #pending = new Map<string, { message: Deletable; cancel: () => void }>();

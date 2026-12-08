@@ -1,7 +1,6 @@
 /**
- * A typo is a slip of the fingers: a dropped key, a doubled or extra key next
- * to the intended one, two swapped neighbours, or a neighbouring key hit
- * instead ("wjat": j is next to h). "mhat" is not one: nobody hits m for w.
+ * A typo is a slip of the fingers: a dropped key, an extra or doubled neighbouring key, two swapped neighbours, or a neighbouring key
+ * hit instead ("wjat": j is next to h). "mhat" is not one.
  */
 
 const KEY_ROWS: readonly { keys: string; offset: number }[] = [

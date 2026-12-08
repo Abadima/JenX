@@ -1,3 +1,5 @@
+import { autoDeleteStore, type AutoDeleteStore } from "./store.js";
+
 import {
     ActionRowBuilder,
     ChannelSelectMenuBuilder,
@@ -17,7 +19,6 @@ import {
     type MenuInteraction,
     type MenuMessage,
 } from "../settings/menu.js";
-import { autoDeleteStore, type AutoDeleteStore } from "./store.js";
 
 export const AUTO_DELETE_MENU_ID = menuId("auto-delete", "channels");
 

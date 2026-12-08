@@ -31,9 +31,8 @@ export const DEGENERAL_CONFIG = {
 type Action = "enter" | "agree";
 
 /**
- * Button ids, `degeneral:<action>[:<value>]`. The handlers are stateless, so
- * panels and prompts survive restarts: on a prompt's Enter button the value is
- * who asked, on the agree button it is the prompt to clean up afterwards.
+ * Button ids `degeneral:<action>[:<value>]`: stateless, so they survive restarts
+ * (Enter carries who asked, agree carries the prompt to clean up).
  */
 export const degeneralId = (action: Action, value?: string): string =>
     value ? `degeneral:${action}:${value}` : `degeneral:${action}`;

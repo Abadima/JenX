@@ -1,3 +1,8 @@
+import { isUnknownMessage, pendingPrompts, type PendingPrompts } from "../../kernel/prompts.js";
+import { degeneralStore, type DegeneralSettings, type DegeneralStore } from "./store.js";
+import { DEGENERAL_CONFIG, degeneralId, parseDegeneralId } from "./config.js";
+import { Logena } from "logena";
+
 import {
     ActionRowBuilder,
     ButtonBuilder,
@@ -5,11 +10,6 @@ import {
     EmbedBuilder,
     MessageFlags,
 } from "discord.js";
-import { Logena } from "logena";
-
-import { DEGENERAL_CONFIG, degeneralId, parseDegeneralId } from "./config.js";
-import { isUnknownMessage, pendingPrompts, type PendingPrompts } from "../../kernel/prompts.js";
-import { degeneralStore, type DegeneralSettings, type DegeneralStore } from "./store.js";
 
 /** A member as discord.js hands it over: cached (`roles.cache`) or raw from the API (`roles` as ids). */
 export type RoleHolder = {

@@ -1,15 +1,12 @@
-import { readFileSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 
 type UsersByFeature = Map<string, Set<string>>;
 
 /**
- * Who opted out of what, persisted as JSON (`{ "<feature>": ["<userId>", ...] }`).
- * One short id per person who chose to opt out, and nothing else.
- *
- * Mutations are serialized and written to disk before they become visible, so
- * a failed write leaves the in-memory state untouched.
+ * Who opted out of what, as JSON (`{ "<feature>": ["<userId>"] }`): ids only, nothing else.
+ * Writes are serialized and reach disk before memory, so a failed write changes nothing.
  */
 export class OptStore {
     readonly #file: string;

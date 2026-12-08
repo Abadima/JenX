@@ -8,9 +8,8 @@ export const name = "interactionCreate";
 export const once = false;
 
 /**
- * Clicks in the `/settings` menus. Every control's custom id is
- * `settings:<area>:<action>`, so the id alone says what it is for and nothing
- * has to be stored about the message it sits on.
+ * Clicks in the `/settings` menus. Every custom id is `settings:<area>:<action>`, so nothing is stored
+ * about the message it sits on.
  */
 export async function execute(interaction: Interaction): Promise<void> {
     if (!interaction.isButton() && !interaction.isAnySelectMenu()) return;

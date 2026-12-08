@@ -33,8 +33,7 @@ export const data = new SlashCommandBuilder()
     );
 
 /**
- * Each subcommand opens an interactive menu (a private Components V2 message).
- * Picking something in it saves it; the clicks are handled by
+ * Each subcommand opens a private Components V2 menu; its clicks are handled by
  * `events/interactionCreate/settings.ts`.
  */
 export async function execute(interaction: ChatInputCommandInteraction): Promise<void> {

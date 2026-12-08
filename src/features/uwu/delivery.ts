@@ -38,10 +38,8 @@ export interface UwuDelivery {
 }
 
 /**
- * One webhook per server, moved to whichever channel the next message belongs
- * to. A webhook can only post in its own channel (a thread goes through its
- * parent), so the move costs an extra call on every channel change. Posts are
- * queued per server because a move and a send must not interleave.
+ * One webhook per server, moved to the channel of the next message (a thread goes through its parent) and queued per server,
+ * since a move and a send must not interleave.
  */
 export class RelocatingWebhook implements UwuDelivery {
     readonly #provider: WebhookProvider;

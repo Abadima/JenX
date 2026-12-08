@@ -22,9 +22,8 @@ const DEFAULT_DRAIN_MS = 5_000;
 const DEFAULT_CLOSE_MS = 3_000;
 
 /**
- * Owns how the process ends. Event handlers are tracked while they run; a
- * shutdown stops new ones from starting, waits for the running ones (so a
- * reply or a settings write is not cut off), closes Discord, then exits.
+ * Owns how the process ends: handlers are tracked, a shutdown stops new ones, waits for the running ones,
+ * closes Discord, then exits.
  */
 export class Lifecycle {
     readonly #tasks = new Set<Promise<unknown>>();

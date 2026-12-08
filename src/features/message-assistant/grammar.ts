@@ -1,9 +1,5 @@
 /**
- * Request grammar shared by every topic the matcher serves (the AnimeX link
- * assistant, the Degeneral access prompt): the closed-class words a request
- * is wrapped in, and the typo vocabulary for them. Topic-specific vocabulary
- * and frames stay in each topic's own config.
- *
+ * Request grammar shared by every topic the matcher serves: the closed-class words a request is wrapped in, and their typo vocabulary.
  * Patterns built from these run against canonical clauses (see `config.ts`).
  */
 

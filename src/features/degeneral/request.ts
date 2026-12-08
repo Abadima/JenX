@@ -20,15 +20,8 @@ import {
 import { isPlausibleTypo } from "../message-assistant/typo.js";
 
 /**
- * Detecting someone who is *asking for* Degeneral ("where did degeneral go",
- * "how do i get into degeneral"), as opposed to merely mentioning it, with the
- * same engine as the AnimeX link assistant. The engine and the request grammar
- * are shared; this file holds what is specific to Degeneral: its spellings and
- * the shapes an ask takes.
- *
- * Patterns run against one canonical clause (lowercase, apostrophes removed,
- * punctuation turned into spaces, plurals of `pluralNouns` reduced to
- * singular) and never use the `g` flag; see `message-assistant/config.ts`.
+ * Detects someone *asking for* Degeneral ("where did degeneral go"), not merely mentioning it, with the shared matcher engine.
+ * Patterns run on one canonical clause and never use the `g` flag; see `message-assistant/config.ts`.
  */
 
 /** Accepted spellings and near-typos of the name; "degen" is what people usually say. */
@@ -52,9 +45,8 @@ const CHANNEL_NOUN = "channel|chat|gc|vc|role|access|server|room|section|categor
 const NAMED = String.raw`(?:${NAME})(?:\s+(?:${CHANNEL_NOUN}))?\b`;
 
 /**
- * What may follow the name when it is the *goal* of an ask. Anything else
- * ("degeneral memes", "degeneral on the list", "degeneral under control")
- * makes it a modifier or the object of another action, not a place to get to.
+ * What may follow the name when it is the *goal* of an ask; anything else ("degeneral memes", "degeneral on the list")
+ * makes it a modifier or the object of another action.
  */
 const AFTER =
     "go|goes|went|gone|going|disappear|disappeared|vanish|vanished|anymore|pls|plz|please|thanks|thx|ty|again|here|rn|now|asap|yet|still|lol|lmao|tho|though|btw|back|guys|chat|fam|bro|man|dude|yesterday|today|tonight|lately|recently|earlier|suddenly|for|about|even|anyway|or|is|are|at|anywhere|somewhere|located|exist|exists|available";
@@ -236,9 +228,8 @@ export const DEGENERAL_REQUEST_CONFIG: MatcherConfig<never> = {
 export const degeneralRequestMatcher = createMatcher(DEGENERAL_REQUEST_CONFIG);
 
 /**
- * The name as the whole message ("degen", "degeneral?", "hey degen"): someone
- * looking for it. A frame sees one clause, so this checks the whole message;
- * "lol degen" and "wheres the party, degeneral?" are not it.
+ * The name as the whole message ("degen", "hey degen?") is someone looking for it; a frame sees one clause,
+ * so this checks the whole message ("lol degen" is not it).
  */
 const BARE_NAME = new RegExp(
     String.raw`^(?:(?:hey|hi|hello|yo|sup|pls|plz|please|sorry|excuse me)\s+)*(?:(?:${DETERMINER})\s+)?${NAMED}(?:\s+(?:pls|plz|please|thanks|thx|ty))*$`,

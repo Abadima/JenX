@@ -1,7 +1,6 @@
 /**
- * Prints the words for `TYPO_GUARD` in config.ts (real words the repair would rewrite).
- *   aspell -d en_US dump master | tr A-Z a-z | grep -E '^[a-z]+$' | sort -u > words.txt
- *   bun scripts/typo-guard.ts words.txt
+ * Prints the words for `TYPO_GUARD`: `bun scripts/typo-guard.ts words.txt`, with words.txt from
+ * `aspell -d en_US dump master | tr A-Z a-z | grep -E '^[a-z]+$' | sort -u`.
  */
 import { readFileSync } from "node:fs";
 

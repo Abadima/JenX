@@ -21,9 +21,8 @@ export async function writeHeartbeat(
 }
 
 /**
- * Keeps the heartbeat fresh while the gateway is connected and the event loop
- * is running. A failed write just lets the file go stale, which reads as
- * unhealthy, so it is not worth handling. Returns a function that stops it.
+ * Keeps the heartbeat fresh while connected; a failed write just goes stale, which reads as unhealthy.
+ * Returns a function that stops it.
  */
 export function startHeartbeat(client: { isReady(): boolean }): () => void {
     const timer = setInterval(() => {

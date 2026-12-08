@@ -1,14 +1,6 @@
 /**
- * AnimeX link assistant configuration.
- *
- * The only place that knows what the assistant reacts to and what it answers.
- * `matcher.ts` scores these values and has no message-specific rules.
- *
- * Patterns run against one canonical clause: lowercase, apostrophes removed
- * ("i'd" is "id"), runs of 3+ identical letters collapsed, punctuation turned
- * into spaces, plurals of `pluralNouns` reduced to singular. Write patterns
- * accordingly and never use the `g` flag (stateful `lastIndex` makes matching
- * flaky).
+ * AnimeX link assistant configuration: the only place that knows what it reacts to and answers.
+ * Patterns run on one canonical clause (lowercase, "i'd" is "id", punctuation as spaces) and never use the `g` flag.
  */
 
 import {
@@ -41,9 +33,8 @@ export interface AnimeXLinksConfig {
     /** Minimum confidence in points, out of 100. */
     threshold: number;
     /**
-     * Evidence points out of 100. Topic + intent = 90: a site word inside a
-     * request frame. Naming AnimeX or a section adds 10 each; penalties come
-     * off the total. This is a heuristic, not a probability.
+     * Evidence points out of 100: topic + intent = 90, naming AnimeX or a section adds 10 each, penalties come off.
+     * A heuristic, not a probability.
      */
     weights: {
         topic: number;

@@ -1,13 +1,8 @@
 import { MessageFlags, TextDisplayBuilder, type ContainerBuilder } from "discord.js";
 
 /**
- * Shared pieces of the `/settings` menus.
- *
- * A menu is one Components V2 message. It holds no state of its own: every
- * control's custom id says what it is for (`settings:<area>:<action>`), the
- * value is whatever the admin just picked, and the menu is drawn again from
- * the store after each change. So menus survive restarts and nothing has to
- * remember which message is which.
+ * Shared pieces of the `/settings` menus: one stateless Components V2 message whose custom ids are
+ * `settings:<area>:<action>`, redrawn from the store after each change.
  */
 
 export const MENU_PREFIX = "settings:";
@@ -22,10 +17,8 @@ export const MAX_PICKED_CHANNELS = 5;
 export const MAX_PICKED_ROLES = 5;
 
 /**
- * A line for the menu when a saved list is longer than the limit (it was saved
- * when more were allowed). Discord rejects a select whose pre-selected values
- * exceed its maximum, so the menu shows only the first few; it says so rather
- * than hiding the rest, and anything else keeps working until the list is edited.
+ * A note for when a saved list is longer than the limit: Discord rejects more pre-selected values than a select's maximum,
+ * so the menu shows the first few and says so.
  */
 export const overLimitNote = (count: number, noun: "channels" | "roles" = "channels"): string[] => {
     const limit = noun === "roles" ? MAX_PICKED_ROLES : MAX_PICKED_CHANNELS;

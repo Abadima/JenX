@@ -3,8 +3,8 @@ const KEPT =
     /(```[\s\S]*?```|`[^`\n]*`|<(?:@[!&]?|#)\d+>|<a?:\w+:\d+>|https?:\/\/\S+|@everyone|@here)/g;
 
 /**
- * owo is the wide-eyed face: surprise, curiosity, delight. uwu is the content
- * one: warm, soft, happy. A question or a surprised word gets owo; the rest uwu.
+ * owo is the wide-eyed face (surprise, curiosity), uwu the content one (warm, soft, happy):
+ * a question or a surprised word gets owo, the rest uwu.
  */
 const SURPRISED =
     /\?|\b(?:wow|whoa|woah|omg|ooh+|oh|huh|wait|really|seriously|no way|look|what|wha+t?|hm+|ah+|eh|why|how|who|where)\b/i;
@@ -45,9 +45,8 @@ function seeded(text: string): () => number {
 }
 
 /**
- * "hello" -> "hewwo uwu". Sentences end in a face by mood, words sometimes
- * stutter ("h-hewwo") and a message sometimes opens with an action. `rand`
- * decides the flourishes; blank text comes back unchanged.
+ * "hello" -> "hewwo uwu": sentences end in a face by mood, with sometimes a stutter and an opening action decided by `rand`.
+ * Blank text comes back unchanged.
  */
 export function uwuify(text: string, rand: () => number = seeded(text)): string {
     if (!text.trim()) return text;
