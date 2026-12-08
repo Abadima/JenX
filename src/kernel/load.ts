@@ -1,4 +1,5 @@
 import type { ApplicationCommandDataResolvable, ClientEvents } from "discord.js";
+import { createPipeline, type Stage } from "./pipeline.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { basename, dirname, join } from "node:path";
 import { readEntries } from "./loadFiles.js";
@@ -14,13 +15,8 @@ import type {
 } from "./types.js";
 
 /**
- * Discovery of commands and events from the compiled output.
- *
- * Contracts (one shape per file, no aliases):
- * - command definition: `index.js` exports `command`
- * - command handler: `<type>.js` exports `data` and `execute`
- * - event: exports `execute` (and optionally `name`, `once`); a file exporting
- *   `event = false` is a helper module and is not registered
+ * Discovery of commands (`index.js` exports `command`; `<type>.js` exports `data` and `execute`) from the compiled output.
+ * Events export `execute`, or `priority` + `handle` to join the folder's shared listener; `event = false` marks a helper.
  */
 
 const CONTENT_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -118,14 +114,30 @@ export async function loadEvents(): Promise<LoadedEvent<keyof ClientEvents>[]> {
     return loadEventDirectory(join(CONTENT_ROOT, "events"));
 }
 
-async function loadEventDirectory(directory: string): Promise<LoadedEvent<keyof ClientEvents>[]> {
+export async function loadEventDirectory(
+    directory: string,
+): Promise<LoadedEvent<keyof ClientEvents>[]> {
     const { directories, files } = await readEntries(directory);
     const events: LoadedEvent<keyof ClientEvents>[] = [];
+    const stages: Stage<never[]>[] = [];
 
     for (const file of files) {
-        const event = await loadEvent(file);
+        const loaded = await loadEvent(file);
 
-        if (event) events.push(event);
+        if (loaded && "execute" in loaded) events.push(loaded);
+        else if (loaded) stages.push(loaded);
+    }
+
+    // The stages in one event folder share a single listener.
+    if (stages.length > 0) {
+        events.push({
+            name: basename(directory) as keyof ClientEvents,
+            execute: createPipeline(stages, (name, error) =>
+                Logena.error(
+                    `Error encountered in ${basename(directory)} handler [${name}]: ${formatError(error)}`,
+                ),
+            ) as LoadedEvent["execute"],
+        });
     }
 
     for (const subdirectory of directories) {
@@ -135,16 +147,32 @@ async function loadEventDirectory(directory: string): Promise<LoadedEvent<keyof 
     return events;
 }
 
-async function loadEvent(file: string): Promise<LoadedEvent<keyof ClientEvents> | null> {
+async function loadEvent(
+    file: string,
+): Promise<LoadedEvent<keyof ClientEvents> | Stage<never[]> | null> {
     try {
         const module = await importModule<{
             name?: keyof ClientEvents;
             execute?: LoadedEvent<keyof ClientEvents>["execute"];
             once?: boolean;
             event?: boolean;
+            priority?: number;
+            handle?: (...args: never[]) => unknown;
         }>(file);
 
         if (module.event === false) return null;
+
+        if (module.handle) {
+            if (typeof module.priority !== "number") {
+                throw new Error(`Handler does not export a numeric "priority": ${file}`);
+            }
+
+            return {
+                name: basename(file, ".js"),
+                priority: module.priority,
+                handle: module.handle,
+            };
+        }
 
         if (!module.execute) {
             throw new Error(`Event does not export "execute": ${file}`);

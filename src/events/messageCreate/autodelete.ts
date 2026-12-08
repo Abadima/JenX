@@ -1,9 +1,9 @@
-import { RESTJSONErrorCodes } from "discord.js";
+import { RESTJSONErrorCodes, type Message } from "discord.js";
 
 import { autoDeleteStore, type AutoDeleteStore } from "../../features/auto-delete/store.js";
 
-/** Helper module: loaded by ./index.ts, not registered as its own listener. */
-export const event = false;
+/** Runs first, for every author: a deleted message must not be replied to. */
+export const priority = 10;
 
 /** The parts of a Discord message this handler uses, so it can be tested without a client. */
 export interface AutoDeleteMessage {
@@ -15,10 +15,7 @@ export interface AutoDeleteMessage {
 }
 
 /**
- * Deletes every message sent in a channel configured with `/settings
- * auto-delete`, whoever sent it. The bot's own messages are the only
- * exception, otherwise its replies would vanish too.
- *
+ * Deletes every message in a `/settings auto-delete` channel except the bot's own.
  * Resolves `true` when the message is gone, so callers stop handling it.
  */
 export async function handleAutoDelete(
@@ -48,3 +45,5 @@ export async function handleAutoDelete(
 function errorCode(error: unknown): unknown {
     return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
 }
+
+export const handle = (message: Message) => handleAutoDelete(message, message.client.user.id);

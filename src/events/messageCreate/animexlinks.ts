@@ -1,4 +1,4 @@
-import { EmbedBuilder } from "discord.js";
+import { EmbedBuilder, type Message } from "discord.js";
 import { Logena } from "logena";
 
 import {
@@ -8,16 +8,16 @@ import {
 } from "../../features/message-assistant/config.js";
 import { matchAnimeXLinks } from "../../features/message-assistant/matcher.js";
 import { ChannelCooldown } from "../../features/message-assistant/cooldown.js";
+import { humansOnly } from "../../kernel/pipeline.js";
 
-/** Helper module: loaded by ./index.ts, not registered as its own listener. */
-export const event = false;
+export const priority = 20;
 
 /** The parts of a Discord message this handler uses, so it can be tested without a client. */
 export interface LinkRequestMessage {
     content: string;
     channelId: string;
     author: { id: string; tag: string };
-    reply(options: { embeds: EmbedBuilder[] }): Promise<unknown>;
+    reply(options: { embeds: EmbedBuilder[]; failIfNotExists: false }): Promise<unknown>;
 }
 
 const cooldown = new ChannelCooldown(ANIMEX_LINKS_CONFIG.cooldownMs);
@@ -61,6 +61,8 @@ export async function handleAnimeXLinks(message: LinkRequestMessage): Promise<bo
     try {
         await message.reply({
             embeds: [buildEmbed(result.section, result.confidence, matchMs)],
+            // Another handler (uwu) may have deleted the message by now.
+            failIfNotExists: false,
         });
     } catch (error) {
         cooldown.release(message.channelId);
@@ -75,3 +77,5 @@ export async function handleAnimeXLinks(message: LinkRequestMessage): Promise<bo
 
     return true;
 }
+
+export const handle = humansOnly((message: Message) => handleAnimeXLinks(message));

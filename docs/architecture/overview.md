@@ -14,13 +14,13 @@ File by file: `reference/modules.md`.
 
 - **Kernel** discovers commands and events and registers them at `clientReady`. Nothing is registered by hand.
 - **Commands** are a folder definition plus a per-type handler.
-- **Events** are listeners (`name`, `once`, `execute`) or helpers (`event = false`) called from a sibling `index.ts`.
+- **Events** are listeners (`name`, `once`, `execute`) or stages (`priority`, `handle`): the stages in one event folder share a single listener.
 - **Features** hold matchers, stores and menus. Commands and events stay thin and call them.
 
 ## Flow
 
 ```
 startup: login -> clientReady -> load commands + events -> register listeners -> publish commands
-message: messageCreate/index.ts -> auto-delete (stops if it deleted) -> skip bots/webhooks
-         -> AnimeX links -> Degeneral prompt
+message: messageCreate stages by priority, until a priority handles it:
+         auto-delete (10) -> uwu, AnimeX links and Degeneral prompt together (20)
 ```

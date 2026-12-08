@@ -1,12 +1,13 @@
-import type { Guild } from "discord.js";
+import type { Guild, Message } from "discord.js";
 
 import { uwuDelivery, type UwuDelivery } from "../../features/uwu/delivery.js";
 import { uwuLocks, type UwuLocks } from "../../features/uwu/locks.js";
 import { uwuify } from "../../features/uwu/uwuify.js";
+import { humansOnly } from "../../kernel/pipeline.js";
 import { isUnknownMessage } from "../../kernel/prompts.js";
 
-/** Helper module: loaded by ./index.ts, not registered as its own listener. */
-export const event = false;
+/** Runs with the link answer and the Degeneral prompt: none of them depends on the others. */
+export const priority = 20;
 
 /** Discord's limit for a message. */
 const MAX_LENGTH = 2000;
@@ -27,12 +28,8 @@ export interface UwuMessage {
 }
 
 /**
- * Replaces a locked person's message with its uwu version, posted as them.
- * The original goes only after the copy is up, so a failed post loses nothing.
- * Messages a webhook cannot carry over (attachments, stickers, embeds, no
- * text) and ones whose uwu version would not fit are left alone.
- *
- * Resolves `true` when the message was replaced, so callers stop handling it.
+ * Replaces a locked person's message with its uwu copy, posted as them; the original goes after, so a failed post loses nothing.
+ * Leaves what a webhook cannot carry over or that would not fit; resolves `true` when replaced.
  */
 export async function handleUwu(
     message: UwuMessage,
@@ -71,3 +68,5 @@ export async function handleUwu(
 
     return true;
 }
+
+export const handle = humansOnly((message: Message) => handleUwu(message));

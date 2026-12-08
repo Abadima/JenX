@@ -19,9 +19,12 @@ Every file under `src/events/` is imported:
 - `execute`: required for a listener. No default export.
 - `name`: optional. The filename, or the folder for `index.js` (`messageCreate/index.js` is `messageCreate`).
 - `once`: optional, default `false`.
+- `priority` and `handle`: a stage instead of a listener (below).
 - `event = false`: a helper. Never registered.
 
-One file per responsibility. `index.ts` is the listener (filters, dispatch); add a helper `<name>.ts` with `event = false` and call it from there. A separate file that exports `name` becomes its own listener (the `interactionCreate` files).
+One file per responsibility. A file with `execute` is its own listener (the `interactionCreate` files).
+
+The stages in one event folder (`messageCreate/`) share one listener: lower `priority` first, equal ones together, later priorities skipped once one returned true. A throwing stage is logged and the rest still run. Replies to the original message pass `failIfNotExists: false` (uwu may delete it); `humansOnly()` skips bots and webhooks (auto-delete, 10, doesn't use it).
 
 ## Registration
 

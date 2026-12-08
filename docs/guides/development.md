@@ -30,7 +30,14 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
 
 ## Add an event
 
-`src/events/{eventName}/index.ts` exports `name`, `once` and `execute`. To add behaviour to an existing event, add a helper (`export const event = false;` plus a handler) and call it from that event's `index.ts`, which stays thin: shared filters and dispatch only. Rules: `architecture/runtime.md`.
+A listener is a file in `src/events/{eventName}/` exporting `name`, `once` and `execute`. Behaviour that several features share (a message handler) is a stage instead: a file in the event's folder exporting `priority` and `handle`, with nothing else to register:
+
+```typescript
+export const priority = 20; // lower runs first; the same priority runs together
+export const handle = humansOnly((message: Message) => handleMine(message)); // true = handled, skip later priorities
+```
+
+Rules: `architecture/runtime.md`.
 
 ## Change the link assistant
 

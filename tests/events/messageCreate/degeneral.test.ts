@@ -349,6 +349,14 @@ describe("handleDegeneralMention", () => {
             );
         });
 
+        it("still posts if the message is deleted first, which another handler may do", async () => {
+            const { message, replies } = fakeMessage();
+
+            await handleDegeneralMention(message, store, cooldowns(), janitorFake().janitor);
+
+            assert.equal(replies[0].failIfNotExists, false);
+        });
+
         it("registers it as a pending prompt that deletes itself after a minute", async () => {
             const { message } = fakeMessage();
             const { kept, janitor } = janitorFake();

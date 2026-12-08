@@ -6,8 +6,8 @@
 | --- | --- |
 | `/ping` (utilities) | Embed with gateway latency and response time (how long the first `reply()` took) |
 | `/h` (fun) | Replies "h" (placeholder) |
-| `/uwu start [user] [minutes]` / `stop [user]` (fun) | Moderate Members by default (re-scopable). UwU a user (default: you) for 10 minutes, 60 at most; not bots, the owner, anyone opted out, or anyone whose top role is not below yours. The reply is private, so the person finds out by their messages changing; they can leave with `/opt out uwu`. Needs Manage Webhooks and Manage Messages in the channel. |
-| `/opt in` / `/opt out` `<feature>` (utilities) | Opt in or out of a feature that involves you; `uwu` is the first. Opting out also ends what is running. Stored as ids in `<DATA_DIR>/opt-out.json`. |
+| `/uwu start [user] [minutes]` / `stop [user]` (fun) | Moderate Members by default. UwU a user (default: you) for 10 minutes, 60 at most; not bots, the owner, opted-out users, or anyone not below your top role. The reply is private. Needs Manage Webhooks and Manage Messages in the channel. |
+| `/opt in` / `/opt out` `<feature>` (utilities) | Opt in or out of a feature that involves you (`uwu` first); opting out also ends what is running. Ids only, in `<DATA_DIR>/opt-out.json`. |
 | `/settings` (admin) | Opens a settings menu (below) |
 
 ## /settings

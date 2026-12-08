@@ -1,4 +1,4 @@
-import type { ActionRowBuilder, ButtonBuilder } from "discord.js";
+import type { ActionRowBuilder, ButtonBuilder, Message } from "discord.js";
 
 import { DEGENERAL_CONFIG } from "../../features/degeneral/config.js";
 import { enterRow, hasAnyRole, hasRole, type RoleHolder } from "../../features/degeneral/flow.js";
@@ -9,10 +9,10 @@ import {
     type DegeneralStore,
 } from "../../features/degeneral/store.js";
 import { ChannelCooldown } from "../../features/message-assistant/cooldown.js";
+import { humansOnly } from "../../kernel/pipeline.js";
 import { pendingPrompts, type Deletable, type PendingPrompts } from "../../kernel/prompts.js";
 
-/** Helper module: loaded by ./index.ts, not registered as its own listener. */
-export const event = false;
+export const priority = 20;
 
 /** The parts of a Discord message this handler uses, so it can be tested without a client. */
 export interface DegeneralMessage {
@@ -29,13 +29,13 @@ export interface DegeneralMessage {
         content: string;
         components: ActionRowBuilder<ButtonBuilder>[];
         allowedMentions: { repliedUser: false };
+        failIfNotExists: false;
     }): Promise<Deletable>;
 }
 
 /**
- * The cooldown class only keys on strings, so it serves people as well as
- * channels. `users` holds who was just prompted; `members` holds who has the
- * role (or an ignored one), so they are not looked up on every ask.
+ * `users` holds who was just prompted; `members` holds who has the role (or an ignored one),
+ * so they are not looked up on every ask.
  */
 export interface DegeneralCooldowns {
     channels: ChannelCooldown;
@@ -58,19 +58,8 @@ function isIgnored(settings: DegeneralSettings, message: DegeneralMessage): bool
 }
 
 /**
- * Points someone without the role at the Enter button when they ask how to get
- * into Degeneral ("where did degeneral go", "how do i get into degeneral"),
- * using the same matcher engine as the AnimeX link assistant; merely mentioning
- * it is not an ask.
- *
- * It does as little as possible, cheapest check first: nothing happens while
- * Degeneral is off or has no role, in ignored channels, or for messages that
- * are not asks. Only then does it spend a lookup, and a person found to have
- * the role is remembered for an hour, so a member asking in their own channel
- * costs one lookup an hour, not one per message. At most one prompt per
- * channel per 30 seconds and one per person per 15 seconds.
- *
- * Resolves `true` when it replied.
+ * Points someone without the role at the Enter button when they ask for Degeneral (a mention is not an ask); resolves `true` when it replied.
+ * Cheapest check first, role-holders are remembered for an hour, and there is one prompt per channel per 30s and per person per 15s.
  */
 export async function handleDegeneralMention(
     message: DegeneralMessage,
@@ -128,6 +117,8 @@ export async function handleDegeneralMention(
             content: DEGENERAL_CONFIG.prompt,
             components: [enterRow(message.author.id)],
             allowedMentions: { repliedUser: false },
+            // Another handler (uwu) may have deleted the message by now.
+            failIfNotExists: false,
         });
 
         // It cleans up after itself: deleted when the asker is done, after a while, or at shutdown.
@@ -145,3 +136,5 @@ export async function handleDegeneralMention(
 
     return true;
 }
+
+export const handle = humansOnly((message: Message) => handleDegeneralMention(message));
